@@ -49,7 +49,7 @@ export default function Downloads() {
                   )}
                   {item.status === 'complete' && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                      <Link href={`/${item.id.replace('-', '/')}`}>
+                      <Link href={`/watch/${item.mediaType}/${item.tmdbId}`}>
                         <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
                           <Play className="w-5 h-5 text-white fill-current ml-0.5" />
                         </div>

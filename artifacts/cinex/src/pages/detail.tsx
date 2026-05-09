@@ -83,6 +83,8 @@ export default function Detail() {
     if (!data || downloadItem) return;
     addDownload({
       id: `${mediaType}-${contentId}`,
+      tmdbId: contentId,
+      mediaType,
       title: data.title || (data as any).name,
       posterPath: data.poster_path || null,
     });
