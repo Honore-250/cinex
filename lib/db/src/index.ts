@@ -8,23 +8,30 @@ let pool: pg.Pool | null = null;
 let dbInstance: ReturnType<typeof drizzle> | null = null;
 
 
-function getDatabaseUrl(): string {
+function getDatabaseUrlOrNull(): string | null {
   const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error(
-      "DATABASE_URL is not set. DB-backed endpoints (watchlist/share) require a PostgreSQL connection (e.g., Supabase).",
-    );
-  }
-  return url;
+  return url ?? null;
 }
 
 export function hasDatabaseConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }
 
+function requireDatabaseUrl(): string {
+  const url = getDatabaseUrlOrNull();
+  if (!url) {
+    throw new Error(
+      "Database not configured (DATABASE_URL missing). DB-backed endpoints (watchlist/share) require a PostgreSQL connection (e.g., Supabase).",
+    );
+  }
+  return url;
+}
+
 export function getPool(): pg.Pool {
   if (pool) return pool;
-  pool = new Pool({ connectionString: getDatabaseUrl() });
+
+  // Lazy initialization: don't fail app startup if DATABASE_URL is missing.
+  pool = new Pool({ connectionString: requireDatabaseUrl() });
   return pool;
 }
 
@@ -33,6 +40,7 @@ export function getDb() {
   dbInstance = drizzle(getPool(), { schema });
   return dbInstance;
 }
+
 
 export * from "./schema";
 
