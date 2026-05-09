@@ -21,11 +21,11 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/browse" component={Browse} />
       <Route path="/search" component={SearchPage} />
-      <Route path="/:type/:id" component={Detail} />
-      <Route path="/watch/:mediaType/:id" component={Watch} />
       <Route path="/watchlist" component={Watchlist} />
       <Route path="/downloads" component={Downloads} />
       <Route path="/s/:token" component={ShareRecipient} />
+      <Route path="/watch/:mediaType/:id" component={Watch} />
+      <Route path="/:type/:id" component={Detail} />
       <Route component={NotFound} />
     </Switch>
   );
