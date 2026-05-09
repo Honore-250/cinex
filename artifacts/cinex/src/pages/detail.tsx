@@ -52,8 +52,12 @@ export default function Detail() {
   const addDownload = useDownloadStore(state => state.addDownload);
   const downloads = useDownloadStore(state => state.downloads);
 
-  const isWatchlisted = watchlist?.some(item => item.tmdb_id === contentId && item.media_type === mediaType);
+  const normalizedWatchlist = Array.isArray(watchlist) ? watchlist : [];
+  const isWatchlisted = normalizedWatchlist.some(
+    item => item.tmdb_id === contentId && item.media_type === mediaType
+  );
   const downloadItem = downloads.find(d => d.id === `${mediaType}-${contentId}`);
+
 
   const handleWatchlist = () => {
     if (!data) return;
