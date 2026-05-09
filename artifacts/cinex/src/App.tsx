@@ -4,23 +4,28 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
-const queryClient = new QueryClient();
+import Home from "@/pages/home";
+import Browse from "@/pages/browse";
+import Detail from "@/pages/detail";
+import Watch from "@/pages/watch";
+import Watchlist from "@/pages/watchlist";
+import Downloads from "@/pages/downloads";
+import ShareRecipient from "@/pages/share";
+import SearchPage from "@/pages/search";
 
-function Home() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Replit Agent is building...</h1>
-        <p className="mt-2 text-sm text-gray-600">Your app will appear here once it's ready.</p>
-      </div>
-    </div>
-  );
-}
+const queryClient = new QueryClient();
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/browse" component={Browse} />
+      <Route path="/search" component={SearchPage} />
+      <Route path="/:type/:id" component={Detail} />
+      <Route path="/watch/:mediaType/:id" component={Watch} />
+      <Route path="/watchlist" component={Watchlist} />
+      <Route path="/downloads" component={Downloads} />
+      <Route path="/s/:token" component={ShareRecipient} />
       <Route component={NotFound} />
     </Switch>
   );
