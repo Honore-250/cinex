@@ -8,5 +8,8 @@
   - [ ] API server listens successfully
   - [ ] Frontend calls `/api/healthz` successfully
 
-
+- [ ] Fix Render deploy crash when `DATABASE_URL` is missing by making DB initialization lazy
+  - [ ] Update `lib/db/src/index.ts`
+  - [ ] Update `artifacts/api-server/src/routes/watchlist.ts`
+  - [ ] Update `artifacts/api-server/src/routes/share.ts`
 
