@@ -1,9 +1,43 @@
 import { Router, type IRouter } from "express";
-import { getDb, shareLinksTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { getDb } from "@workspace/db";
 import { CreateShareLinkBody, GetShareLinkParams } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+type ShareLinkRow = {
+  id: number;
+  token: string;
+  content_id: number;
+  media_type: string;
+  title: string;
+  poster_path: string | null;
+  expires_at: Date | string;
+  max_views: number;
+  view_count: number;
+  created_at: Date | string;
+};
+
+function serializeTimestamp(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function toDate(value: Date | string): Date {
+  return value instanceof Date ? value : new Date(value);
+}
+
+function toShareLinkResponse(link: ShareLinkRow, viewCount = link.view_count) {
+  return {
+    token: link.token,
+    content_id: link.content_id,
+    media_type: link.media_type,
+    title: link.title,
+    poster_path: link.poster_path,
+    expires_at: serializeTimestamp(link.expires_at),
+    max_views: link.max_views,
+    view_count: viewCount,
+    created_at: serializeTimestamp(link.created_at),
+  };
+}
 
 function generateToken(length = 8): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -47,9 +81,9 @@ router.post("/share", async (req, res): Promise<void> => {
 
   try {
     const db = getDb();
-    const [link] = await db
-      .insert(shareLinksTable)
-      .values({
+    const { data, error } = await db
+      .from("share_links")
+      .insert({
         token,
         content_id,
         media_type,
@@ -58,21 +92,13 @@ router.post("/share", async (req, res): Promise<void> => {
         expires_at,
         max_views,
       })
-      .returning();
+      .select("*")
+      .single();
+    if (error) throw error;
 
-    res.status(201).json({
-      token: link.token,
-      content_id: link.content_id,
-      media_type: link.media_type,
-      title: link.title,
-      poster_path: link.poster_path,
-      expires_at: link.expires_at.toISOString(),
-      max_views: link.max_views,
-      view_count: link.view_count,
-      created_at: link.created_at.toISOString(),
-    });
+    res.status(201).json(toShareLinkResponse(data as ShareLinkRow));
   } catch {
-    res.status(500).json({ error: "Database not configured (DATABASE_URL missing)" });
+    res.status(500).json({ error: "Database not configured" });
   }
 });
 
@@ -85,18 +111,21 @@ router.get("/share/:token", async (req, res): Promise<void> => {
 
   try {
     const db = getDb();
-    const [link] = await db
-      .select()
-      .from(shareLinksTable)
-      .where(eq(shareLinksTable.token, params.data.token));
+    const { data, error } = await db
+      .from("share_links")
+      .select("*")
+      .eq("token", params.data.token)
+      .maybeSingle();
+    if (error) throw error;
 
-    if (!link) {
+    if (!data) {
       res.status(404).json({ error: "Share link not found" });
       return;
     }
+    const link = data as ShareLinkRow;
 
     const now = new Date();
-    if (link.expires_at < now) {
+    if (toDate(link.expires_at) < now) {
       res.status(410).json({ error: "Share link has expired" });
       return;
     }
@@ -106,26 +135,17 @@ router.get("/share/:token", async (req, res): Promise<void> => {
       return;
     }
 
-    await db
-      .update(shareLinksTable)
-      .set({ view_count: link.view_count + 1 })
-      .where(eq(shareLinksTable.id, link.id));
+    const nextViewCount = link.view_count + 1;
+    const { error: updateError } = await db
+      .from("share_links")
+      .update({ view_count: nextViewCount })
+      .eq("id", link.id);
+    if (updateError) throw updateError;
 
-    res.json({
-      token: link.token,
-      content_id: link.content_id,
-      media_type: link.media_type,
-      title: link.title,
-      poster_path: link.poster_path,
-      expires_at: link.expires_at.toISOString(),
-      max_views: link.max_views,
-      view_count: link.view_count + 1,
-      created_at: link.created_at.toISOString(),
-    });
+    res.json(toShareLinkResponse(link, nextViewCount));
   } catch {
-    res.status(500).json({ error: "Database not configured (DATABASE_URL missing)" });
+    res.status(500).json({ error: "Database not configured" });
   }
 });
 
 export default router;
-

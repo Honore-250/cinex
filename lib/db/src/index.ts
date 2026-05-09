@@ -1,47 +1,45 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
 import * as schema from "./schema";
 
-const { Pool } = pg;
+let supabase: SupabaseClient | null = null;
 
-let pool: pg.Pool | null = null;
-let dbInstance: ReturnType<typeof drizzle> | null = null;
+function getSupabaseUrlOrNull(): string | null {
+  return process.env.SUPABASE_URL ?? null;
+}
 
+function getSupabaseServiceRoleKeyOrNull(): string | null {
+  return process.env.SUPABASE_SERVICE_ROLE_KEY ?? null;
+}
 
-function getDatabaseUrlOrNull(): string | null {
-  const url = process.env.DATABASE_URL;
-  return url ?? null;
+function requireSupabaseConfig(): { url: string; serviceRoleKey: string } {
+  const url = getSupabaseUrlOrNull();
+  const serviceRoleKey = getSupabaseServiceRoleKeyOrNull();
+
+  if (!url || !serviceRoleKey) {
+    throw new Error(
+      "Supabase not configured. Provide SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. (Or add SUPABASE_ANON_KEY support if needed.)",
+    );
+  }
+
+  return { url, serviceRoleKey };
 }
 
 export function hasDatabaseConfigured(): boolean {
-  return Boolean(process.env.DATABASE_URL);
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-function requireDatabaseUrl(): string {
-  const url = getDatabaseUrlOrNull();
-  if (!url) {
-    throw new Error(
-      "Database not configured (DATABASE_URL missing). DB-backed endpoints (watchlist/share) require a PostgreSQL connection (e.g., Supabase).",
-    );
-  }
-  return url;
+export function getSupabase(): SupabaseClient {
+  if (supabase) return supabase;
+  const { url, serviceRoleKey } = requireSupabaseConfig();
+  supabase = createClient(url, serviceRoleKey);
+  return supabase;
 }
 
-export function getPool(): pg.Pool {
-  if (pool) return pool;
-
-  // Lazy initialization: don't fail app startup if DATABASE_URL is missing.
-  pool = new Pool({ connectionString: requireDatabaseUrl() });
-  return pool;
+// NOTE: keep `getDb()` for compatibility, but now it returns the Supabase client.
+// Routes should be updated to use Supabase querying APIs, but this keeps imports from breaking.
+export function getDb(): SupabaseClient {
+  return getSupabase();
 }
-
-export function getDb() {
-  if (dbInstance) return dbInstance;
-  dbInstance = drizzle(getPool(), { schema });
-  return dbInstance;
-}
-
 
 export * from "./schema";
-
-
