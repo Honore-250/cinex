@@ -39,13 +39,15 @@ export default function Browse() {
 
   const { data: genresData } = useGetGenres();
 
-  const { data, isLoading, isFetching } = useDiscoverContent({
+  const discoverParams = {
     media_type: type,
-    genre: genre,
     sort_by: sort,
-    year: year,
-    page: page
-  });
+    page,
+    ...(genre != null && { genre }),
+    ...(year != null && { year }),
+  };
+
+  const { data, isLoading, isFetching } = useDiscoverContent(discoverParams);
 
   useEffect(() => {
     setPage(1);
