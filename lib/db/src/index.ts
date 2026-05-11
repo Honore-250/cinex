@@ -1,16 +1,29 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as schema from "./schema";
 
-const { Pool } = pg;
+export * from "./schema";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+let supabase: SupabaseClient | null = null;
+
+export function hasDatabaseConfigured(): boolean {
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle(pool, { schema });
+export function getSupabase(): SupabaseClient {
+  if (supabase) return supabase;
+  const url = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceRoleKey) {
+    throw new Error(
+      "Supabase not configured. Provide SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
+    );
+  }
+  supabase = createClient(url, serviceRoleKey);
+  return supabase;
+}
 
-export * from "./schema";
+export function getDb(): SupabaseClient {
+  return getSupabase();
+}
+
+export { schema };

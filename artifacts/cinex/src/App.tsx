@@ -12,6 +12,8 @@ import Watchlist from "@/pages/watchlist";
 import Downloads from "@/pages/downloads";
 import ShareRecipient from "@/pages/share";
 import SearchPage from "@/pages/search";
+import IzisobanuyePage from "@/pages/izisobanuye";
+import IzisobanuyeProfilePage from "@/pages/izisobanuye-profile";
 
 const queryClient = new QueryClient();
 
@@ -23,6 +25,8 @@ function Router() {
       <Route path="/search" component={SearchPage} />
       <Route path="/watchlist" component={Watchlist} />
       <Route path="/downloads" component={Downloads} />
+      <Route path="/izisobanuye" component={IzisobanuyePage} />
+      <Route path="/izisobanuye/:slug" component={IzisobanuyeProfilePage} />
       <Route path="/s/:token" component={ShareRecipient} />
       <Route path="/watch/:mediaType/:id" component={Watch} />
       <Route path="/:type/:id" component={Detail} />

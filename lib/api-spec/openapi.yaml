@@ -16,6 +16,8 @@ tags:
     description: Watchlist operations
   - name: share
     description: Share link operations
+  - name: izisobanuye
+    description: Agasobanuye interpreter profiles
 paths:
   /healthz:
     get:
@@ -404,6 +406,42 @@ paths:
         "410":
           description: Link expired or view limit reached
 
+  /izisobanuye:
+    get:
+      operationId: getInterpreters
+      tags: [izisobanuye]
+      summary: List all Agasobanuye interpreters
+      responses:
+        "200":
+          description: List of interpreters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Interpreter"
+
+  /izisobanuye/{slug}:
+    get:
+      operationId: getInterpreterProfile
+      tags: [izisobanuye]
+      summary: Get interpreter profile with films
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Interpreter profile with film list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterpreterProfile"
+        "404":
+          description: Interpreter not found
+
 components:
   schemas:
     HealthStatus:
@@ -606,3 +644,73 @@ components:
           type: integer
         created_at:
           type: string
+
+    InterpreterFilm:
+      type: object
+      required: [title, slug, type, url]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        type:
+          type: string
+          enum: [movie, series]
+        url:
+          type: string
+        posterUrl:
+          type: ["string", "null"]
+
+    Interpreter:
+      type: object
+      required: [slug, name, genres, filmCount, description, knownFor, activeSince]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        genres:
+          type: array
+          items:
+            type: string
+        filmCount:
+          type: integer
+        description:
+          type: string
+        knownFor:
+          type: array
+          items:
+            type: string
+        photo:
+          type: ["string", "null"]
+        activeSince:
+          type: string
+
+    InterpreterProfile:
+      type: object
+      required: [slug, name, genres, filmCount, description, knownFor, activeSince, films]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        genres:
+          type: array
+          items:
+            type: string
+        filmCount:
+          type: integer
+        description:
+          type: string
+        knownFor:
+          type: array
+          items:
+            type: string
+        photo:
+          type: ["string", "null"]
+        activeSince:
+          type: string
+        films:
+          type: array
+          items:
+            $ref: "#/components/schemas/InterpreterFilm"

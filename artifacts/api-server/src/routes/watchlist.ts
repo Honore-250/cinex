@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, watchlistTable } from "@workspace/db";
-import { eq, asc } from "drizzle-orm";
+import { getDb } from "@workspace/db";
 import {
   AddToWatchlistBody,
   RemoveFromWatchlistParams,
@@ -8,11 +7,20 @@ import {
 
 const router: IRouter = Router();
 
+type WatchlistRow = {
+  id: number;
+  tmdb_id: number;
+  media_type: string;
+  title: string;
+  poster_path: string | null;
+  added_at: Date | string;
+};
+
 function serializeTimestamp(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : value;
 }
 
-function toWatchlistResponse(item: typeof watchlistTable.$inferSelect) {
+function toWatchlistResponse(item: WatchlistRow) {
   return {
     id: item.id,
     tmdb_id: item.tmdb_id,
@@ -25,7 +33,13 @@ function toWatchlistResponse(item: typeof watchlistTable.$inferSelect) {
 
 router.get("/watchlist", async (_req, res): Promise<void> => {
   try {
-    const items = await db.select().from(watchlistTable).orderBy(asc(watchlistTable.added_at));
+    const db = getDb();
+    const { data, error } = await db
+      .from("watchlist")
+      .select("*")
+      .order("added_at", { ascending: true });
+    if (error) throw error;
+    const items = (data ?? []) as WatchlistRow[];
     res.json(items.map(toWatchlistResponse));
   } catch {
     res.status(500).json({ error: "Database not configured" });
@@ -38,10 +52,15 @@ router.post("/watchlist", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-
   try {
-    const [item] = await db.insert(watchlistTable).values(parsed.data).returning();
-    res.status(201).json(toWatchlistResponse(item));
+    const db = getDb();
+    const { data, error } = await db
+      .from("watchlist")
+      .insert(parsed.data)
+      .select("*")
+      .single();
+    if (error) throw error;
+    res.status(201).json(toWatchlistResponse(data as WatchlistRow));
   } catch {
     res.status(500).json({ error: "Database not configured" });
   }
@@ -53,10 +72,15 @@ router.delete("/watchlist/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-
   try {
-    const deleted = await db.delete(watchlistTable).where(eq(watchlistTable.id, params.data.id)).returning({ id: watchlistTable.id });
-    if (!deleted.length) {
+    const db = getDb();
+    const { data, error } = await db
+      .from("watchlist")
+      .delete()
+      .eq("id", params.data.id)
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) {
       res.status(404).json({ error: "Item not found" });
       return;
     }

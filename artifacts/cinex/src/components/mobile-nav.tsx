@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Compass, Search, Download, Bookmark } from "lucide-react";
+import { Home, Compass, Search, Download, Mic } from "lucide-react";
 import { useDownloadStore } from "@/store/downloadStore";
 
 export function MobileNav() {
@@ -11,8 +11,8 @@ export function MobileNav() {
     { href: "/", icon: Home, label: "Home" },
     { href: "/browse", icon: Compass, label: "Browse" },
     { href: "/search", icon: Search, label: "Search" },
+    { href: "/izisobanuye", icon: Mic, label: "Izisobanuye" },
     { href: "/downloads", icon: Download, label: "Downloads", badge: activeDownloads },
-    { href: "/watchlist", icon: Bookmark, label: "Watchlist" },
   ];
 
   return (
