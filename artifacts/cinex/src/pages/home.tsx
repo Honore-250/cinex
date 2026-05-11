@@ -1,7 +1,7 @@
 import { Layout } from "@/components/layout";
 import { MovieCarousel } from "@/components/movie-carousel";
 import { Button } from "@/components/ui/button";
-import { Play, Plus, Info, Film, ChevronRight } from "lucide-react";
+import { Play, Info, Film, ChevronRight, Download } from "lucide-react";
 import { Link } from "wouter";
 import {
   useGetTrending,
@@ -9,7 +9,7 @@ import {
   useGetTopRatedMovies,
   useGetNowPlayingMovies
 } from "@workspace/api-client-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +18,201 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const API = `${BASE}/api`;
 
 type AgaMovie = { slug: string; title: string; year: string; genre: string; interpreter: string; poster: string };
+
+function AgaHeroBanner({ movies }: { movies: AgaMovie[] }) {
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const featured = movies.slice(0, 6);
+
+  const next = useCallback(() => setIdx(i => (i + 1) % featured.length), [featured.length]);
+  const prev = useCallback(() => setIdx(i => (i - 1 + featured.length) % featured.length), [featured.length]);
+
+  useEffect(() => {
+    if (paused || featured.length === 0) return;
+    const t = setInterval(next, 6000);
+    return () => clearInterval(t);
+  }, [paused, featured.length, next]);
+
+  if (featured.length === 0) return <div className="h-[80vh] min-h-[600px] bg-background" />;
+  const movie = featured[idx];
+
+  return (
+    <div
+      className="relative h-[80vh] min-h-[600px] w-full overflow-hidden bg-black"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={idx}
+          initial={{ opacity: 0, scale: 1.04 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 1.1, ease: "easeInOut" }}
+          className="absolute inset-0"
+        >
+          {movie.poster && (
+            <img src={movie.poster} alt={movie.title} className="w-full h-full object-cover object-center" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent" />
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="absolute inset-0 z-10 flex items-center">
+        <div className="container mx-auto px-6 md:px-10 pt-20">
+          <motion.div
+            key={`c-${idx}`}
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28, duration: 0.75 }}
+            className="max-w-xl"
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <span className="bg-primary text-white text-xs font-bold px-2.5 py-1 rounded uppercase tracking-wider">KIN</span>
+              {movie.genre && <span className="bg-white/10 text-white/80 text-xs px-2.5 py-1 rounded backdrop-blur-sm">{movie.genre}</span>}
+            </div>
+            <h1 className="text-5xl md:text-7xl font-['Bebas_Neue'] tracking-wide text-white drop-shadow-lg mb-3">
+              {movie.title}
+            </h1>
+            <p className="text-white/70 text-base md:text-lg mb-8">
+              Interpreted by <span className="text-primary font-medium">{movie.interpreter}</span>
+              {movie.year && <span className="text-white/40 ml-2">· {movie.year}</span>}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link href={`/agasobanuye/${movie.slug}`}>
+                <Button size="lg" className="bg-primary hover:bg-primary/90 text-white font-medium px-8 h-12 rounded-full text-base">
+                  <Play className="w-5 h-5 mr-2 fill-current" />
+                  Watch Now
+                </Button>
+              </Link>
+              <a href={`${API}/proxy/agasobanuye/download/${movie.slug}`} download>
+                <Button size="lg" variant="outline" className="bg-white/10 hover:bg-white/20 border-white/20 text-white font-medium px-8 h-12 rounded-full text-base backdrop-blur-sm">
+                  <Download className="w-5 h-5 mr-2" />
+                  Download
+                </Button>
+              </a>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+
+      <button onClick={prev} className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+      </button>
+      <button onClick={next} className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+      </button>
+
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+        {featured.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setIdx(i)}
+            className={`h-1.5 rounded-full transition-all duration-300 ${i === idx ? "w-8 bg-primary" : "w-2 bg-white/30 hover:bg-white/60"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TmdbHeroBanner({ items }: { items: any[] }) {
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const next = useCallback(() => setIdx(i => (i + 1) % items.length), [items.length]);
+  const prev = useCallback(() => setIdx(i => (i - 1 + items.length) % items.length), [items.length]);
+
+  useEffect(() => {
+    if (paused || items.length === 0) return;
+    const t = setInterval(next, 8000);
+    return () => clearInterval(t);
+  }, [paused, items.length, next]);
+
+  if (items.length === 0) return null;
+  const item = items[idx];
+
+  return (
+    <div
+      className="relative h-[80vh] min-h-[600px] w-full bg-background overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={idx}
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 1.2, ease: "easeInOut" }}
+          className="absolute inset-0"
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent z-10" />
+          {item.backdrop_path && (
+            <img
+              src={`https://image.tmdb.org/t/p/original${item.backdrop_path}`}
+              alt={item.title}
+              className="w-full h-full object-cover"
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="absolute inset-0 z-20 flex items-center">
+        <div className="container mx-auto px-6 md:px-10 pt-20">
+          <div className="max-w-2xl">
+            <motion.div
+              key={`content-${idx}`}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.8 }}
+            >
+              <h1 className="text-5xl md:text-7xl font-['Bebas_Neue'] tracking-wide text-white drop-shadow-lg mb-4">
+                {item.title || item.name}
+              </h1>
+              <p className="text-white/80 text-lg md:text-xl line-clamp-3 mb-8 drop-shadow-md">
+                {item.overview}
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <Link href={`/watch/${item.media_type || 'movie'}/${item.id}`}>
+                  <Button size="lg" className="bg-primary hover:bg-primary/90 text-white font-medium px-8 h-12 rounded-full text-base">
+                    <Play className="w-5 h-5 mr-2 fill-current" />
+                    Watch Now
+                  </Button>
+                </Link>
+                <Link href={`/${item.media_type || 'movie'}/${item.id}`}>
+                  <Button size="lg" variant="outline" className="bg-white/10 hover:bg-white/20 border-white/20 text-white font-medium px-8 h-12 rounded-full text-base backdrop-blur-sm">
+                    <Info className="w-5 h-5 mr-2" />
+                    More Info
+                  </Button>
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={prev} className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+      </button>
+      <button onClick={next} className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+      </button>
+
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+        {items.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setIdx(i)}
+            className={`h-1.5 rounded-full transition-all duration-300 ${i === idx ? "w-8 bg-primary" : "w-2 bg-white/30 hover:bg-white/60"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function AgasobanuyeSection() {
   const { data, isLoading } = useQuery<{ movies: AgaMovie[]; total: number }>({
@@ -104,104 +299,51 @@ export default function Home() {
   const { data: topRated, isLoading: isLoadingTopRated } = useGetTopRatedMovies();
   const { data: nowPlaying, isLoading: isLoadingNowPlaying } = useGetNowPlayingMovies();
 
-  const heroItems = trending?.results?.slice(0, 5) || [];
-  const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
+  const { data: agaHeroData } = useQuery<{ movies: AgaMovie[] }>({
+    queryKey: ["agasobanuye-hero-home"],
+    queryFn: () => fetch(`${API}/agasobanuye?page=1&limit=6`).then(r => r.json()),
+    staleTime: 300_000,
+  });
 
-  useEffect(() => {
-    if (heroItems.length === 0) return;
-    const interval = setInterval(() => {
-      setCurrentHeroIndex((prev) => (prev + 1) % heroItems.length);
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [heroItems.length]);
+  const tmdbItems = trending?.results?.slice(0, 6) || [];
+  const hasTmdb = tmdbItems.length > 0;
+  const agaHeroMovies = agaHeroData?.movies ?? [];
 
   return (
     <Layout>
-      {/* Hero Section */}
-      <div className="relative h-[80vh] min-h-[600px] w-full bg-background overflow-hidden">
-        {isLoadingTrending ? (
-          <Skeleton className="w-full h-full" />
-        ) : heroItems.length > 0 ? (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentHeroIndex}
-              initial={{ opacity: 0, scale: 1.05 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.2, ease: "easeInOut" }}
-              className="absolute inset-0"
-            >
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent z-10" />
-              <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent z-10" />
-              {heroItems[currentHeroIndex].backdrop_path && (
-                <img
-                  src={`https://image.tmdb.org/t/p/original${heroItems[currentHeroIndex].backdrop_path}`}
-                  alt={heroItems[currentHeroIndex].title}
-                  className="w-full h-full object-cover"
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        ) : null}
-
-        <div className="absolute inset-0 z-20 flex items-center">
-          <div className="container mx-auto px-6 md:px-10 pt-20">
-            <div className="max-w-2xl">
-              {heroItems[currentHeroIndex] && (
-                <motion.div
-                  key={`content-${currentHeroIndex}`}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.8 }}
-                >
-                  <h1 className="text-5xl md:text-7xl font-['Bebas_Neue'] tracking-wide text-white drop-shadow-lg mb-4">
-                    {heroItems[currentHeroIndex].title}
-                  </h1>
-                  <p className="text-white/80 text-lg md:text-xl line-clamp-3 mb-8 drop-shadow-md">
-                    {heroItems[currentHeroIndex].overview}
-                  </p>
-                  <div className="flex flex-wrap gap-4">
-                    <Link href={`/watch/${heroItems[currentHeroIndex].media_type || 'movie'}/${heroItems[currentHeroIndex].id}`}>
-                      <Button size="lg" className="bg-primary hover:bg-primary/90 text-white font-medium px-8 h-12 rounded-full text-base">
-                        <Play className="w-5 h-5 mr-2 fill-current" />
-                        Watch Now
-                      </Button>
-                    </Link>
-                    <Link href={`/${heroItems[currentHeroIndex].media_type || 'movie'}/${heroItems[currentHeroIndex].id}`}>
-                      <Button size="lg" variant="outline" className="bg-white/10 hover:bg-white/20 border-white/20 text-white font-medium px-8 h-12 rounded-full text-base backdrop-blur-sm">
-                        <Info className="w-5 h-5 mr-2" />
-                        More Info
-                      </Button>
-                    </Link>
-                  </div>
-                </motion.div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      {isLoadingTrending ? (
+        <Skeleton className="w-full h-[80vh] min-h-[600px]" />
+      ) : hasTmdb ? (
+        <TmdbHeroBanner items={tmdbItems} />
+      ) : (
+        <AgaHeroBanner movies={agaHeroMovies} />
+      )}
 
       <div className="relative z-30 -mt-32 pb-20 space-y-6">
-        <MovieCarousel 
-          title="Trending Now" 
-          items={trending?.results} 
-          isLoading={isLoadingTrending} 
-        />
-        <MovieCarousel 
-          title="Popular Movies" 
-          items={popular?.results} 
-          isLoading={isLoadingPopular} 
-        />
-        <MovieCarousel 
-          title="Top Rated" 
-          items={topRated?.results} 
-          isLoading={isLoadingTopRated} 
-        />
-        <MovieCarousel 
-          title="Now Playing" 
-          items={nowPlaying?.results} 
-          isLoading={isLoadingNowPlaying} 
-        />
+        {hasTmdb && (
+          <>
+            <MovieCarousel
+              title="Trending Now"
+              items={trending?.results}
+              isLoading={isLoadingTrending}
+            />
+            <MovieCarousel
+              title="Popular Movies"
+              items={popular?.results}
+              isLoading={isLoadingPopular}
+            />
+            <MovieCarousel
+              title="Top Rated"
+              items={topRated?.results}
+              isLoading={isLoadingTopRated}
+            />
+            <MovieCarousel
+              title="Now Playing"
+              items={nowPlaying?.results}
+              isLoading={isLoadingNowPlaying}
+            />
+          </>
+        )}
         <AgasobanuyeSection />
       </div>
     </Layout>
