@@ -5,8 +5,8 @@ import { setBaseUrl } from "@workspace/api-client-react";
 
 document.documentElement.classList.add("dark");
 
-// Configure API client to point to backend server
-const apiHost = import.meta.env.VITE_API_HOST || `http://localhost:8080`;
-setBaseUrl(apiHost);
+if (import.meta.env.VITE_API_HOST) {
+  setBaseUrl(import.meta.env.VITE_API_HOST as string);
+}
 
 createRoot(document.getElementById("root")!).render(<App />);
