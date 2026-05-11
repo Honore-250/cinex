@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CINEX API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: movies
+    description: Movie and content operations
+  - name: watchlist
+    description: Watchlist operations
+  - name: share
+    description: Share link operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,380 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /proxy/tmdb/trending:
+    get:
+      operationId: getTrending
+      tags: [movies]
+      summary: Get trending movies and TV
+      parameters:
+        - name: media_type
+          in: query
+          schema:
+            type: string
+            enum: [movie, tv, all]
+            default: all
+        - name: time_window
+          in: query
+          schema:
+            type: string
+            enum: [day, week]
+            default: week
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Trending content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/search:
+    get:
+      operationId: searchContent
+      tags: [movies]
+      summary: Search movies and TV shows
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/movies/popular:
+    get:
+      operationId: getPopularMovies
+      tags: [movies]
+      summary: Get popular movies
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Popular movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/movies/top-rated:
+    get:
+      operationId: getTopRatedMovies
+      tags: [movies]
+      summary: Get top rated movies
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Top rated movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/movies/now-playing:
+    get:
+      operationId: getNowPlayingMovies
+      tags: [movies]
+      summary: Get now playing movies
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Now playing movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/tv/popular:
+    get:
+      operationId: getPopularTV
+      tags: [movies]
+      summary: Get popular TV shows
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Popular TV shows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/movies/{id}:
+    get:
+      operationId: getMovieDetail
+      tags: [movies]
+      summary: Get movie details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentDetail"
+        "404":
+          description: Not found
+
+  /proxy/tmdb/tv/{id}:
+    get:
+      operationId: getTVDetail
+      tags: [movies]
+      summary: Get TV show details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: TV show details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentDetail"
+        "404":
+          description: Not found
+
+  /proxy/tmdb/movies/{id}/recommendations:
+    get:
+      operationId: getMovieRecommendations
+      tags: [movies]
+      summary: Get movie recommendations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/tmdb/genres:
+    get:
+      operationId: getGenres
+      tags: [movies]
+      summary: Get all genres
+      responses:
+        "200":
+          description: List of genres
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenreListResponse"
+
+  /proxy/tmdb/discover:
+    get:
+      operationId: discoverContent
+      tags: [movies]
+      summary: Discover content by filters
+      parameters:
+        - name: media_type
+          in: query
+          schema:
+            type: string
+            enum: [movie, tv]
+            default: movie
+        - name: genre
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: year
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            default: popularity.desc
+        - name: min_rating
+          in: query
+          schema:
+            type: ["number", "null"]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Discovered content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentListResponse"
+
+  /proxy/stream:
+    get:
+      operationId: getStreamSource
+      tags: [movies]
+      summary: Get proxied stream source for content
+      parameters:
+        - name: content_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: media_type
+          in: query
+          schema:
+            type: string
+            enum: [movie, tv]
+            default: movie
+        - name: season
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: episode
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Stream source URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamSource"
+        "404":
+          description: Content not available
+
+  /watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [watchlist]
+      summary: Get user watchlist
+      responses:
+        "200":
+          description: Watchlist items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchlistItem"
+    post:
+      operationId: addToWatchlist
+      tags: [watchlist]
+      summary: Add item to watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchlistInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+
+  /watchlist/{id}:
+    delete:
+      operationId: removeFromWatchlist
+      tags: [watchlist]
+      summary: Remove item from watchlist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  /share:
+    post:
+      operationId: createShareLink
+      tags: [share]
+      summary: Create a share link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareInput"
+      responses:
+        "201":
+          description: Share link created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareLink"
+        "429":
+          description: Rate limit exceeded
+
+  /share/{token}:
+    get:
+      operationId: getShareLink
+      tags: [share]
+      summary: Get share link info
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Share link details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareLink"
+        "404":
+          description: Not found or expired
+        "410":
+          description: Link expired or view limit reached
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +414,195 @@ components:
       required:
         - status
 
+    ContentItem:
+      type: object
+      required: [id, title, media_type, poster_path, vote_average, release_date]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        media_type:
+          type: string
+        poster_path:
+          type: ["string", "null"]
+        backdrop_path:
+          type: ["string", "null"]
+        vote_average:
+          type: number
+        release_date:
+          type: ["string", "null"]
+        overview:
+          type: ["string", "null"]
+        genre_ids:
+          type: array
+          items:
+            type: integer
+
+    ContentListResponse:
+      type: object
+      required: [results, total_pages, total_results, page]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentItem"
+        total_pages:
+          type: integer
+        total_results:
+          type: integer
+        page:
+          type: integer
+
+    CastMember:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        character:
+          type: ["string", "null"]
+        profile_path:
+          type: ["string", "null"]
+
+    Genre:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+
+    GenreListResponse:
+      type: object
+      required: [genres]
+      properties:
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/Genre"
+
+    ContentDetail:
+      type: object
+      required: [id, title, media_type, vote_average]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        tagline:
+          type: ["string", "null"]
+        overview:
+          type: ["string", "null"]
+        media_type:
+          type: string
+        poster_path:
+          type: ["string", "null"]
+        backdrop_path:
+          type: ["string", "null"]
+        vote_average:
+          type: number
+        release_date:
+          type: ["string", "null"]
+        runtime:
+          type: ["integer", "null"]
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/Genre"
+        cast:
+          type: array
+          items:
+            $ref: "#/components/schemas/CastMember"
+        number_of_seasons:
+          type: ["integer", "null"]
+        number_of_episodes:
+          type: ["integer", "null"]
+
+    StreamSource:
+      type: object
+      required: [embedUrl, available]
+      properties:
+        embedUrl:
+          type: string
+        available:
+          type: boolean
+        qualities:
+          type: array
+          items:
+            type: string
+
+    WatchlistItem:
+      type: object
+      required: [id, tmdb_id, media_type, title, poster_path, added_at]
+      properties:
+        id:
+          type: integer
+        tmdb_id:
+          type: integer
+        media_type:
+          type: string
+        title:
+          type: string
+        poster_path:
+          type: ["string", "null"]
+        added_at:
+          type: string
+
+    WatchlistInput:
+      type: object
+      required: [tmdb_id, media_type, title]
+      properties:
+        tmdb_id:
+          type: integer
+        media_type:
+          type: string
+        title:
+          type: string
+        poster_path:
+          type: ["string", "null"]
+
+    ShareInput:
+      type: object
+      required: [content_id, media_type, title, expires_in_hours, max_views]
+      properties:
+        content_id:
+          type: integer
+        media_type:
+          type: string
+        title:
+          type: string
+        poster_path:
+          type: ["string", "null"]
+        expires_in_hours:
+          type: integer
+          enum: [1, 6, 24, 168]
+        max_views:
+          type: integer
+          enum: [1, 3, 5]
+
+    ShareLink:
+      type: object
+      required: [token, content_id, media_type, title, expires_at, max_views, view_count, created_at]
+      properties:
+        token:
+          type: string
+        content_id:
+          type: integer
+        media_type:
+          type: string
+        title:
+          type: string
+        poster_path:
+          type: ["string", "null"]
+        expires_at:
+          type: string
+        max_views:
+          type: integer
+        view_count:
+          type: integer
+        created_at:
+          type: string
