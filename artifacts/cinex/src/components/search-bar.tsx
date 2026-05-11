@@ -98,7 +98,7 @@ export function SearchBar() {
                     ))}
                     <button
                       onClick={() => {
-                        setLocation(`/browse?q=${encodeURIComponent(debouncedQuery)}`);
+                        setLocation(`/search?q=${encodeURIComponent(debouncedQuery)}`);
                         setIsOpen(false);
                         setQuery("");
                       }}
