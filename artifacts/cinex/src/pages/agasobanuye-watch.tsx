@@ -9,10 +9,12 @@ import {
   Calendar,
   Tag,
   Play,
+  CheckCircle2,
 } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { useDownloadStore } from "@/store/downloadStore";
 
 type MovieDetail = {
   slug: string;
@@ -38,7 +40,9 @@ export default function AgasobanuyeWatchPage() {
   const [, params] = useRoute("/agasobanuye/:slug");
   const slug = params?.slug ?? "";
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [downloading, setDownloading] = useState(false);
+  const [triggerDownload, setTriggerDownload] = useState(false);
+
+  const { downloads, addDownload } = useDownloadStore();
 
   const { data: movie, isLoading, error } = useQuery<MovieDetail>({
     queryKey: ["agasobanuye-movie", slug],
@@ -52,18 +56,31 @@ export default function AgasobanuyeWatchPage() {
   const streamUrl = `${API}/proxy/agasobanuye/stream/${slug}`;
   const downloadUrl = `${API}/proxy/agasobanuye/download/${slug}`;
 
-  const handleDownload = async () => {
-    setDownloading(true);
-    try {
-      const a = document.createElement("a");
-      a.href = downloadUrl;
-      a.download = `${movie?.title ?? slug} - ${movie?.interpreter ?? ""}.mp4`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } finally {
-      setTimeout(() => setDownloading(false), 3000);
-    }
+  const existingDownload = downloads.find(d => d.id === `aga-${slug}`);
+  const isDownloaded = existingDownload?.status === 'complete';
+  const isDownloading = existingDownload && existingDownload.status !== 'complete';
+
+  const handleDownload = () => {
+    if (isDownloaded || isDownloading) return;
+
+    addDownload({
+      id: `aga-${slug}`,
+      source: 'agasobanuye',
+      slug,
+      title: movie?.title ?? slug,
+      posterPath: null,
+      posterUrl: movie?.poster,
+      downloadUrl,
+    });
+
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.download = `${movie?.title ?? slug} - ${movie?.interpreter ?? ""}.mp4`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTriggerDownload(true);
+    setTimeout(() => setTriggerDownload(false), 3000);
   };
 
   if (isLoading) {
@@ -118,10 +135,7 @@ export default function AgasobanuyeWatchPage() {
               poster={movie.poster}
               controlsList="nodownload"
               preload="metadata"
-              onError={(e) => {
-                const vid = e.currentTarget;
-                vid.setAttribute("data-error", "true");
-              }}
+              playsInline
             >
               Your browser does not support the video tag.
             </video>
@@ -145,13 +159,19 @@ export default function AgasobanuyeWatchPage() {
                     {movie.title}
                   </h1>
                 </div>
+
                 <Button
                   onClick={handleDownload}
-                  disabled={downloading}
-                  className="bg-primary hover:bg-primary/90 text-white shrink-0"
+                  disabled={!!isDownloading}
+                  className={`shrink-0 ${isDownloaded ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary/90'} text-white`}
                 >
-                  <Download className="w-4 h-4 mr-2" />
-                  {downloading ? "Starting…" : "Download"}
+                  {isDownloaded ? (
+                    <><CheckCircle2 className="w-4 h-4 mr-2" />Downloaded</>
+                  ) : isDownloading ? (
+                    <><Download className="w-4 h-4 mr-2 animate-bounce" />{Math.round(existingDownload!.progress)}%</>
+                  ) : (
+                    <><Download className="w-4 h-4 mr-2" />Download</>
+                  )}
                 </Button>
               </div>
 
@@ -159,12 +179,7 @@ export default function AgasobanuyeWatchPage() {
                 {movie.interpreter && (
                   <div className="flex items-center gap-1.5">
                     <Mic className="w-4 h-4 text-primary" />
-                    <span>
-                      Interpreted by{" "}
-                      <Link href={`/izisobanuye/${movie.interpreter.toLowerCase().replace(/\s+/g, "-")}`}>
-                        <span className="text-primary hover:underline cursor-pointer">{movie.interpreter}</span>
-                      </Link>
-                    </span>
+                    <span>Interpreted by <span className="text-primary">{movie.interpreter}</span></span>
                   </div>
                 )}
                 {movie.year && (
@@ -180,6 +195,21 @@ export default function AgasobanuyeWatchPage() {
                   </div>
                 )}
               </div>
+
+              {existingDownload && existingDownload.status !== 'complete' && (
+                <div className="mt-4 bg-card rounded-lg p-3 border border-white/5">
+                  <div className="flex justify-between text-xs text-white/60 mb-1.5">
+                    <span>Downloading…</span>
+                    <span>{Math.round(existingDownload.progress)}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary rounded-full transition-all duration-300"
+                      style={{ width: `${existingDownload.progress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

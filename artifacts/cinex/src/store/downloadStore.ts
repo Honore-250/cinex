@@ -1,13 +1,18 @@
 import { create } from 'zustand';
 
 export type DownloadStatus = 'queued' | 'downloading' | 'paused' | 'complete' | 'failed';
+export type DownloadSource = 'tmdb' | 'agasobanuye';
 
 export interface Download {
   id: string;
-  tmdbId: number;
-  mediaType: 'movie' | 'tv';
+  source: DownloadSource;
+  tmdbId?: number;
+  mediaType?: 'movie' | 'tv';
+  slug?: string;
   title: string;
   posterPath: string | null;
+  posterUrl?: string;
+  downloadUrl?: string;
   progress: number;
   status: DownloadStatus;
   speed?: string;
@@ -25,42 +30,10 @@ interface DownloadStore {
 }
 
 const SPEEDS = ['2.1 MB/s', '3.4 MB/s', '4.2 MB/s', '5.0 MB/s', '6.1 MB/s'];
-const INCREMENT = 3.5; // % per tick
+const INCREMENT = 3.5;
 const TICK_MS = 400;
 
-const mockDownloads: Download[] = [
-  {
-    id: 'movie-27205',
-    tmdbId: 27205,
-    mediaType: 'movie',
-    title: 'Inception',
-    posterPath: '/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg',
-    progress: 45,
-    status: 'downloading',
-    speed: '4.2 MB/s',
-    eta: '12 mins left',
-  },
-  {
-    id: 'movie-157336',
-    tmdbId: 157336,
-    mediaType: 'movie',
-    title: 'Interstellar',
-    posterPath: '/gEU2QlsUUHXjNpeVD807CqumF2.jpg',
-    progress: 100,
-    status: 'complete',
-  },
-  {
-    id: 'movie-155',
-    tmdbId: 155,
-    mediaType: 'movie',
-    title: 'The Dark Knight',
-    posterPath: '/qJ2tW6WMUDux911r6m7haRef0WH.jpg',
-    progress: 12,
-    status: 'paused',
-  },
-];
-
-export const useDownloadStore = create<DownloadStore>((set, get) => {
+export const useDownloadStore = create<DownloadStore>((set) => {
   const tick = () => {
     set((state) => {
       const downloads = state.downloads.map((d) => {
@@ -89,14 +62,17 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   setInterval(tick, TICK_MS);
 
   return {
-    downloads: mockDownloads,
+    downloads: [],
     addDownload: (download) =>
-      set((state) => ({
-        downloads: [
-          ...state.downloads,
-          { ...download, progress: 0, status: 'queued' },
-        ],
-      })),
+      set((state) => {
+        if (state.downloads.some((d) => d.id === download.id)) return state;
+        return {
+          downloads: [
+            ...state.downloads,
+            { ...download, progress: 0, status: 'queued' },
+          ],
+        };
+      }),
     pauseDownload: (id) =>
       set((state) => ({
         downloads: state.downloads.map((d) =>
