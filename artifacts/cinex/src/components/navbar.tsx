@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { SearchBar } from "./search-bar";
-import { Download, Bookmark, Settings, Mic } from "lucide-react";
+import { Download, Bookmark, Settings, Mic, Film } from "lucide-react";
 import { useDownloadStore } from "@/store/downloadStore";
 
 export function Navbar() {
@@ -47,6 +47,10 @@ export function Navbar() {
             <Link href="/izisobanuye" className={`flex items-center gap-1.5 transition-colors hover:text-primary ${location.startsWith('/izisobanuye') ? 'text-white' : 'text-white/60'}`}>
               <Mic className="w-3.5 h-3.5" />
               Izisobanuye
+            </Link>
+            <Link href="/agasobanuye" className={`flex items-center gap-1.5 transition-colors hover:text-primary ${location.startsWith('/agasobanuye') ? 'text-white' : 'text-white/60'}`}>
+              <Film className="w-3.5 h-3.5" />
+              Agasobanuye
             </Link>
           </nav>
         </div>

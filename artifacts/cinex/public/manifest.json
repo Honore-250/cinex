@@ -1,0 +1,21 @@
+{
+  "name": "CINEX",
+  "short_name": "CINEX",
+  "description": "Rwandan movie streaming platform with Kinyarwanda dubbed content",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#e11d48",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["entertainment", "video"],
+  "lang": "rw"
+}
