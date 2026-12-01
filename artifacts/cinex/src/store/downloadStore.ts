@@ -1,18 +1,15 @@
 import { create } from 'zustand';
 
 export type DownloadStatus = 'queued' | 'downloading' | 'paused' | 'complete' | 'failed';
-export type DownloadSource = 'tmdb' | 'agasobanuye';
+export type DownloadSource = 'tmdb';
 
 export interface Download {
   id: string;
   source: DownloadSource;
   tmdbId?: number;
   mediaType?: 'movie' | 'tv';
-  slug?: string;
   title: string;
   posterPath: string | null;
-  posterUrl?: string;
-  downloadUrl?: string;
   progress: number;
   status: DownloadStatus;
   speed?: string;
