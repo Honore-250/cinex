@@ -34,11 +34,6 @@ self.addEventListener('fetch', (event) => {
 
   if (request.method !== 'GET') return;
 
-  if (url.pathname.startsWith('/api/proxy/agasobanuye/stream/') ||
-      url.pathname.startsWith('/api/proxy/agasobanuye/download/')) {
-    return;
-  }
-
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request).catch(() =>
@@ -54,8 +49,6 @@ self.addEventListener('fetch', (event) => {
   if (
     url.hostname.includes('tmdb.org') ||
     url.hostname.includes('image.tmdb.org') ||
-    url.hostname.includes('agasobanuyenow.com') ||
-    url.hostname.includes('agasobanuye-media')
   ) {
     event.respondWith(
       caches.open(RUNTIME_CACHE).then((cache) =>
