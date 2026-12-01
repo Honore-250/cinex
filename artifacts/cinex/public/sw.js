@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
 
   if (
     url.hostname.includes('tmdb.org') ||
-    url.hostname.includes('image.tmdb.org') ||
+    url.hostname.includes('image.tmdb.org')
   ) {
     event.respondWith(
       caches.open(RUNTIME_CACHE).then((cache) =>
