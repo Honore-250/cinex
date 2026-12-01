@@ -37,12 +37,6 @@ export function Navbar() {
               <Link href="/" className={`transition-colors hover:text-primary ${location === '/' ? 'text-white' : 'text-white/60'}`}>
                 Home
               </Link>
-              <Link href="/agasobanuye" className={`transition-colors hover:text-primary ${location.startsWith('/agasobanuye') || location.startsWith('/browse') ? 'text-white' : 'text-white/60'}`}>
-                Agasobanuye
-              </Link>
-              <Link href="/izisobanuye" className={`transition-colors hover:text-primary ${location.startsWith('/izisobanuye') ? 'text-white' : 'text-white/60'}`}>
-                Izisobanuye
-              </Link>
               <Link href="/watchlist" className={`transition-colors hover:text-primary ${location.startsWith('/watchlist') ? 'text-white' : 'text-white/60'}`}>
                 Watchlist
               </Link>
