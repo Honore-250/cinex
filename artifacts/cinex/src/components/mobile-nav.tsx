@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Search, Download, Film, Mic } from "lucide-react";
+import { Home, Search, Download } from "lucide-react";
 import { useDownloadStore } from "@/store/downloadStore";
 
 export function MobileNav() {
@@ -10,8 +10,6 @@ export function MobileNav() {
   const navItems = [
     { href: "/",              icon: Home,     label: "Home" },
     { href: "/search",        icon: Search,   label: "Search" },
-    { href: "/agasobanuye",   icon: Film,     label: "Agasobanuye" },
-    { href: "/izisobanuye",   icon: Mic,      label: "Izisobanuye" },
     { href: "/downloads",     icon: Download, label: "Downloads", badge: activeDownloads },
   ];
 
@@ -21,8 +19,7 @@ export function MobileNav() {
         {navItems.map((item) => {
           const isActive =
             location === item.href ||
-            (item.href === "/agasobanuye" && (location.startsWith("/browse") || location.startsWith("/agasobanuye"))) ||
-            (item.href !== "/" && item.href !== "/agasobanuye" && location.startsWith(item.href));
+            (item.href !== "/" && location.startsWith(item.href));
           const Icon = item.icon;
 
           return (
