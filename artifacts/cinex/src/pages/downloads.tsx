@@ -30,13 +30,8 @@ export default function Downloads() {
         ) : (
           <div className="space-y-4">
             {downloads.map((item) => {
-              const isAga = item.source === 'agasobanuye';
-              const posterSrc = isAga
-                ? item.posterUrl
-                : item.posterPath ? `https://image.tmdb.org/t/p/w154${item.posterPath}` : null;
-              const watchHref = isAga
-                ? `/agasobanuye/${item.slug}`
-                : `/watch/${item.mediaType}/${item.tmdbId}`;
+              const posterSrc = item.posterPath ? `https://image.tmdb.org/t/p/w154${item.posterPath}` : null;
+              const watchHref = `/watch/${item.mediaType}/${item.tmdbId}`;
 
               return (
                 <div
@@ -49,11 +44,6 @@ export default function Downloads() {
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
                         <Film className="w-6 h-6" />
-                      </div>
-                    )}
-                    {isAga && (
-                      <div className="absolute top-1 left-1">
-                        <span className="bg-primary text-white text-[8px] font-bold px-1 py-0.5 rounded uppercase">KIN</span>
                       </div>
                     )}
                     {item.status === 'complete' && (
@@ -72,7 +62,6 @@ export default function Downloads() {
                       <div>
                         <h3 className="font-semibold text-lg">{item.title}</h3>
                         <div className="flex items-center gap-2 mt-1">
-                          {isAga && <span className="text-xs text-primary font-medium">Kinyarwanda</span>}
                           {item.status === 'downloading' && (
                             <span className="text-xs font-medium text-primary animate-pulse flex items-center gap-1">
                               <DownloadIcon className="w-3 h-3" /> Downloading
