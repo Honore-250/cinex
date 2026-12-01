@@ -141,48 +141,6 @@ export interface ShareLink {
   created_at: string;
 }
 
-export type InterpreterFilmType =
-  (typeof InterpreterFilmType)[keyof typeof InterpreterFilmType];
-
-export const InterpreterFilmType = {
-  movie: "movie",
-  series: "series",
-} as const;
-
-export interface InterpreterFilm {
-  title: string;
-  slug: string;
-  type: InterpreterFilmType;
-  url: string;
-  /** @nullable */
-  posterUrl?: string | null;
-}
-
-export interface Interpreter {
-  slug: string;
-  name: string;
-  genres: string[];
-  filmCount: number;
-  description: string;
-  knownFor: string[];
-  /** @nullable */
-  photo?: string | null;
-  activeSince: string;
-}
-
-export interface InterpreterProfile {
-  slug: string;
-  name: string;
-  genres: string[];
-  filmCount: number;
-  description: string;
-  knownFor: string[];
-  /** @nullable */
-  photo?: string | null;
-  activeSince: string;
-  films: InterpreterFilm[];
-}
-
 export type GetTrendingParams = {
   media_type?: GetTrendingMediaType;
   time_window?: GetTrendingTimeWindow;
