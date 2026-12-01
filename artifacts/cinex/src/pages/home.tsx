@@ -13,7 +13,6 @@ import { useEffect, useState, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 function TmdbHeroBanner({ items }: { items: any[] }) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
