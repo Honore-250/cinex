@@ -212,13 +212,11 @@ export default function Watch() {
         ? vastAdTag + Date.now()
         : vastAdTag;
       request.contentDuration = (runtimeMinutes || 0) * 60;
-      request.setAdWillAutoPlay(false);
-      request.setAdWillPlayMuted(false);
       request.linearAdSlotWidth = width;
       request.linearAdSlotHeight = height;
       request.nonLinearAdSlotWidth = width;
       request.nonLinearAdSlotHeight = Math.round(height / 3);
-      request.setAdWillAutoPlay(true);
+      request.setAdWillAutoPlay(false);
       request.setAdWillPlayMuted(false);
       loader.requestAds(request);
     } catch (error) {
