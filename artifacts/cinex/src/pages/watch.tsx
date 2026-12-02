@@ -163,6 +163,8 @@ export default function Watch() {
 
       const loader = new ima.AdsLoader(displayContainer);
       imaLoaderRef.current = loader;
+      const width = Math.max(320, adContainerRef.current.clientWidth || window.innerWidth);
+      const height = Math.max(180, adContainerRef.current.clientHeight || window.innerHeight);
 
       loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event: any) => {
         try {
@@ -170,7 +172,6 @@ export default function Watch() {
           imaManagerRef.current = manager;
 
           manager.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, unlockMovie);
-          manager.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, unlockMovie);
           manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
             try { manager.destroy(); } catch { /* ignore cleanup error */ }
             imaManagerRef.current = null;
@@ -180,8 +181,6 @@ export default function Watch() {
             logAdEvent("ad-error");
           });
 
-          const width = Math.max(320, adContainerRef.current?.clientWidth || window.innerWidth);
-          const height = Math.max(180, adContainerRef.current?.clientHeight || window.innerHeight);
           manager.init(width, height, ima.ViewMode.NORMAL);
           manager.start();
           setAdLoading(false);
