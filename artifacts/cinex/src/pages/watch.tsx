@@ -1,5 +1,5 @@
 import { useParams, useLocation } from "wouter";
-import { ArrowLeft, Loader2, Play, X } from "lucide-react";
+import { ArrowLeft, Loader2, Play, Volume2, VolumeX } from "lucide-react";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -10,21 +10,21 @@ export default function Watch() {
   const [, setLocation] = useLocation();
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
-  const [watchAdsVisible, setWatchAdsVisible] = useState(false);
-  const [testAdOpen, setTestAdOpen] = useState(false);
-  const [testAdResult, setTestAdResult] = useState("");
-
-  useEffect(() => {
-    fetch("/api/ad-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "movie-start" }) }).catch(() => {});
-  }, [mediaType, id]);
+  const [preRollComplete, setPreRollComplete] = useState(false);
+  const [adError, setAdError] = useState(false);
+  const [adMuted, setAdMuted] = useState(true);
 
   useEffect(() => {
     if (!iframeLoaded) return;
-    const timer = window.setTimeout(() => setWatchAdsVisible(true), 2 * 60 * 1000);
-    return () => window.clearTimeout(timer);
+    fetch("/api/ad-events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "movie-start" })
+    }).catch(() => {});
   }, [iframeLoaded, mediaType, id]);
 
   useEffect(() => {
+    if (!preRollComplete) return;
     let timeout: ReturnType<typeof setTimeout>;
     const handleMouseMove = () => {
       setControlsVisible(true);
@@ -37,90 +37,116 @@ export default function Watch() {
       window.removeEventListener("mousemove", handleMouseMove);
       clearTimeout(timeout);
     };
-  }, []);
+  }, [preRollComplete]);
 
   if (!mediaType || !id) return <div>Invalid URL</div>;
 
-  const startAdInterruptionTest = () => {
-    setTestAdResult("Sample test video starting. The current embedded movie player may continue playing underneath this overlay.");
-    setTestAdOpen(true);
-  };
-
   return (
-    <div className="fixed inset-0 bg-black z-50 overflow-hidden flex flex-col">
-      {!iframeLoaded && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background z-20">
-          <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
-          <p className="text-white/60 font-medium">Connecting to secure stream...</p>
-        </div>
-      )}
-
-      <AnimatePresence>
-        {controlsVisible && !testAdOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="absolute top-0 left-0 right-0 p-6 z-30 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between pointer-events-none"
-          >
+    <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-black text-white">
+      {!preRollComplete ? (
+        <div className="absolute inset-0 flex h-full w-full flex-col items-center justify-center bg-black">
+          <div className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-4 py-4 sm:px-7">
             <button
               onClick={() => setLocation(`/${mediaType}/${id}`)}
-              className="flex items-center justify-center w-12 h-12 rounded-full bg-black/40 hover:bg-black/80 text-white backdrop-blur-md transition-colors pointer-events-auto border border-white/10"
+              aria-label="Back to movie details"
+              className="rounded-full border border-white/15 bg-black/50 p-3 text-white backdrop-blur"
             >
-              <ArrowLeft className="w-6 h-6" />
+              <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="font-extrabold text-2xl tracking-[-0.06em] text-white drop-shadow-md">scholr<span className="text-primary">.</span></div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {watchAdsVisible && !testAdOpen && (
-        <button
-          type="button"
-          onClick={startAdInterruptionTest}
-          className="absolute bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-black shadow-lg"
-        >
-          <Play className="h-4 w-4" /> Watch Ads
-        </button>
-      )}
-
-      <iframe
-        src={`https://vidsrc.me/embed/${mediaType}/${id}`}
-        className="w-full h-full border-0 absolute inset-0 z-10"
-        allow="autoplay; fullscreen; picture-in-picture"
-        allowFullScreen
-        onLoad={() => setIframeLoaded(true)}
-      />
-
-      {testAdOpen && (
-        <div className="fixed inset-0 z-[60] flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-black p-0">
-          <div className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pb-8 pt-4 text-white">
-            <div>
-              <p className="font-semibold">Scholr advertisement</p>
-              <p className="text-xs text-white/60">Sample video only — not a paid advertisement.</p>
+            <div className="font-extrabold text-2xl tracking-[-0.06em] text-white drop-shadow-md">
+              scholr<span className="text-primary">.</span>
             </div>
-            <button onClick={() => setTestAdOpen(false)} aria-label="Close test ad" className="rounded-full bg-white/10 p-2">
-              <X className="h-5 w-5" />
-            </button>
           </div>
-          <video
-            key="scholr-ad-interruption-test"
-            src={TEST_AD_VIDEO}
-            autoPlay
-            playsInline
-            controls
-            onPlay={() => setTestAdResult("Test video is playing. Check whether the movie's sound continues behind it.")}
-            onEnded={() => setTestAdResult("Test video ended. Close this panel to return to the movie.")}
-            onError={() => setTestAdResult("The sample video could not load. Check the connection and try again.")}
-            className="h-full w-full max-h-none max-w-none bg-black object-contain"
-          />
-          <div className="absolute bottom-0 left-0 right-0 z-10 flex flex-col items-center bg-gradient-to-t from-black/90 to-transparent px-4 pb-5 pt-10">
-            <p className="max-w-3xl text-center text-sm text-white/80">{testAdResult}</p>
-            <button onClick={() => setTestAdOpen(false)} className="mt-3 rounded-full bg-primary px-5 py-3 font-semibold text-black">
-              Return to movie
-            </button>
+
+          <div className="w-full max-w-6xl px-0 sm:px-6">
+            <div className="mb-3 flex items-center justify-between px-4 sm:px-0">
+              <div>
+                <p className="text-sm font-semibold tracking-wide text-white">Advertisement</p>
+                <p className="mt-1 text-xs text-white/55">Sample creative for playback testing — not a paid ad</p>
+              </div>
+              <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/70">Ad first</span>
+            </div>
+
+            <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:rounded-xl">
+              {!adError ? (
+                <video
+                  key={`scholr-preroll-${mediaType}-${id}`}
+                  src={TEST_AD_VIDEO}
+                  autoPlay
+                  muted={adMuted}
+                  playsInline
+                  preload="auto"
+                  onEnded={() => setPreRollComplete(true)}
+                  onError={() => setAdError(true)}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+                  <p className="text-sm text-white/70">The sample advertisement could not load.</p>
+                  <button
+                    onClick={() => setPreRollComplete(true)}
+                    className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-black"
+                  >
+                    Continue to movie
+                  </button>
+                </div>
+              )}
+              {!adError && (
+                <button
+                  onClick={() => setAdMuted(value => !value)}
+                  aria-label={adMuted ? "Unmute sample advertisement" : "Mute sample advertisement"}
+                  className="absolute bottom-3 right-3 rounded-full bg-black/65 p-3 text-white"
+                >
+                  {adMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+                </button>
+              )}
+            </div>
+            <p className="px-4 pt-4 text-center text-sm text-white/55 sm:px-0">
+              The movie will start automatically after the advertisement finishes.
+            </p>
           </div>
         </div>
+      ) : (
+        <>
+          {!iframeLoaded && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black">
+              <Loader2 className="mb-4 h-12 w-12 animate-spin text-primary" />
+              <p className="font-medium text-white/60">Connecting to movie stream...</p>
+            </div>
+          )}
+
+          <AnimatePresence>
+            {controlsVisible && (
+              <motion.div
+                initial={{ opacity: 0, y: -16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                className="absolute left-0 right-0 top-0 z-30 flex items-center justify-start bg-gradient-to-b from-black/80 to-transparent p-4 sm:p-6 pointer-events-none"
+              >
+                <button
+                  onClick={() => setLocation(`/${mediaType}/${id}`)}
+                  aria-label="Back to movie details"
+                  className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white backdrop-blur-md"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="pointer-events-none absolute right-4 top-4 z-40 rounded-lg border border-white/10 bg-black/60 px-3 py-1.5 font-extrabold text-xl tracking-[-0.06em] text-white shadow-lg backdrop-blur-md sm:right-6 sm:top-5">
+            scholr<span className="text-primary">.</span>
+          </div>
+
+          <iframe
+            src={`https://vidsrc.me/embed/${mediaType}/${id}`}
+            title="Movie player"
+            className="absolute inset-0 z-10 h-full w-full border-0"
+            allow="autoplay; fullscreen; picture-in-picture"
+            allowFullScreen
+            onLoad={() => setIframeLoaded(true)}
+          />
+        </>
       )}
     </div>
   );
