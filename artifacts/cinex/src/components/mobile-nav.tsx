@@ -15,7 +15,7 @@ export function MobileNav() {
   }, [logoTaps]);
   function handleLogoTap() {
     if (logoTaps + 1 >= 6) { setLogoTaps(0); setLocation("/admin"); }
-    else setLogoTaps(t => t + 1);
+    else { setLogoTaps(t => t + 1); setLocation("/"); }
   }
   const navItems = [
     { href: "/", icon: Home, label: "Home" },
