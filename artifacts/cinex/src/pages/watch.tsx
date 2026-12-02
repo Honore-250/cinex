@@ -227,47 +227,79 @@ export default function Watch() {
   if (!mediaType || !id) return <div>Invalid URL</div>;
 
   return (
-    <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-black text-white">
+    <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-y-auto bg-[#07070a] text-white">
       {!preRollComplete ? (
-        <div className="absolute inset-0 flex h-full w-full flex-col items-center justify-center bg-black">
-          <div className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-4 py-4 sm:px-7">
-            <button onClick={() => setLocation(`/${mediaType}/${id}`)} aria-label="Back to movie details" className="rounded-full border border-white/15 bg-black/50 p-3 text-white backdrop-blur">
+        <div className="relative flex min-h-full w-full flex-col items-center bg-[radial-gradient(ellipse_at_50%_0%,rgba(225,29,72,0.18),transparent_42%),linear-gradient(180deg,#101015_0%,#07070a_58%)] px-4 pb-10 pt-5 sm:justify-center sm:px-6 sm:py-10">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-rose-500/70 to-transparent" />
+          <header className="relative z-10 flex w-full max-w-5xl items-center justify-between">
+            <button onClick={() => setLocation(`/${mediaType}/${id}`)} aria-label="Back to movie details" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/85 transition hover:border-white/25 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="text-5xl font-black leading-none tracking-tighter text-rose-600">S</div>
-          </div>
+            <div className="flex items-center gap-2">
+              <span className="text-4xl font-black leading-none tracking-tighter text-rose-600">S</span>
+              <span className="text-xs font-bold tracking-[0.28em] text-white/75">CINEX</span>
+            </div>
+          </header>
 
-          <div className="w-full max-w-6xl px-0 sm:px-6">
-            <div className="mb-3 flex items-center justify-between px-4 sm:px-0">
-              <div>
-                <p className="text-sm font-semibold tracking-wide text-white">Unlock this movie</p>
-                <p className="mt-1 text-xs text-white/55">Watch an advertisement to continue</p>
+          <main className="relative z-10 mt-12 w-full max-w-4xl sm:mt-14">
+            <div className="mb-6 text-center">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.9)]" />
+                One quick step to your movie
               </div>
-              <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/70">Rewarded video</span>
+              <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Your movie is waiting.</h1>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55 sm:text-base">Watch a short advertisement to unlock your viewing experience.</p>
             </div>
 
-            <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:rounded-xl">
-                  <video ref={adVideoRef} playsInline className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
-                  <div ref={adContainerRef} className="absolute inset-0 h-full w-full" />
-                  {!adLoading && !adStarted && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/65 px-6 text-center">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 text-white"><Play className="h-7 w-7 fill-current" /></div>
-                      <p className="text-sm text-white/75">Press the button below when you're ready to watch.</p>
+            <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111116] shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+              <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 sm:px-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-600/15 text-rose-300"><Play className="h-3.5 w-3.5 fill-current" /></span>
+                  <span className="text-xs font-semibold tracking-wide text-white/85">SPONSORED VIDEO</span>
+                </div>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-white/50">REWARDED AD</span>
+              </div>
+
+              <div className="relative aspect-video w-full overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,0.12),transparent_58%),#050507]">
+                <video ref={adVideoRef} playsInline className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
+                <div ref={adContainerRef} className="absolute inset-0 h-full w-full" />
+                {!adLoading && !adStarted && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35 px-6 text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-rose-400/30 bg-rose-600/15 text-rose-300 shadow-[0_0_45px_rgba(225,29,72,0.2)] sm:h-16 sm:w-16">
+                      <Play className="ml-1 h-6 w-6 fill-current sm:h-7 sm:w-7" />
                     </div>
-                  )}
-                  {adLoading && <div className="pointer-events-none absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 text-sm text-white drop-shadow"><Loader2 className="h-4 w-4 animate-spin" />Loading advertisement...</div>}
-            </div>
-            <p className="mt-3 text-center text-xs text-white/45">Complete the advertisement to unlock the movie.</p>
+                    <p className="text-xs font-medium text-white/65 sm:text-sm">Your ad will play here</p>
+                  </div>
+                )}
+                {adLoading && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-10 text-xs font-medium text-white/85 sm:text-sm">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Preparing your advertisement…
+                  </div>
+                )}
+              </div>
 
-            {adError && <p role="alert" className="mt-3 text-center text-sm text-rose-300">{adError}</p>}
-            <div className="mt-5 flex justify-center">
-              <button onClick={startRewardedAd} disabled={adLoading || !imaReady} className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60">
-                {adLoading || !imaReady ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
-                {adLoading ? "Loading ad..." : !imaReady ? "Loading ad player…" : adError ? "Try advertisement again" : "Watch Ad to Unlock"}
-              </button>
+              <div className="p-5 sm:p-7">
+                <div className="mx-auto max-w-md text-center">
+                  <button onClick={startRewardedAd} disabled={adLoading || !imaReady} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-red-600 px-6 py-4 text-sm font-extrabold tracking-wide text-white shadow-[0_10px_30px_rgba(225,29,72,0.22)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:text-base">
+                    {adLoading || !imaReady ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}
+                    {adLoading ? "Preparing advertisement…" : !imaReady ? "Preparing video player…" : adError ? "Try again" : "Watch ad & unlock movie"}
+                  </button>
+                  <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-white/45 sm:text-xs">
+                    <span className="h-1 w-1 rounded-full bg-emerald-400" />
+                    Your movie unlocks after the ad finishes
+                  </div>
+                  {adError && <p role="alert" className="mt-4 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-left text-xs leading-5 text-rose-200 sm:text-sm">{adError}</p>}
+                </div>
+              </div>
+            </section>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] text-white/35 sm:text-xs">
+              <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Ad-supported viewing</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />No payment required</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Movie starts after completion</span>
             </div>
-            <p className="px-4 pt-4 text-center text-xs text-white/45 sm:px-0">Your movie starts only after the advertisement finishes successfully. Your unlock is remembered on this browser.</p>
-          </div>
+          </main>
+          <footer className="relative z-10 mt-auto pt-10 text-center text-[10px] tracking-wide text-white/25">CINEX · ENTERTAINMENT STARTS HERE</footer>
         </div>
       ) : (
         <>
