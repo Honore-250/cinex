@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { HilltopAdsCatalogueZones } from "@/components/hilltopads-catalogue-zones";
 import { MovieCarousel } from "@/components/movie-carousel";
 import { Button } from "@/components/ui/button";
 import { Play, Info } from "lucide-react";
@@ -120,6 +121,7 @@ export default function Home() {
   const hasTmdb = tmdbItems.length > 0;
   return (
     <Layout>
+      <HilltopAdsCatalogueZones />
       {isLoadingTrending ? (
         <Skeleton className="w-full h-[80vh] min-h-[600px]" />
       ) : (
