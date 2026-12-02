@@ -133,7 +133,6 @@ export default function Watch() {
   };
 
   const startMovie = () => {
-    setIframeLoaded(false);
     logAdEvent("movie-start");
   };
 
@@ -233,7 +232,7 @@ export default function Watch() {
           className="w-full h-full border-0 absolute inset-0 z-10"
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
-          onLoad={() => { setIframeLoaded(true); if (!isMovie) startMovie(); }}
+          onLoad={() => { setIframeLoaded(true); startMovie(); }}
           title="CINEX movie player"
         />
       )}
