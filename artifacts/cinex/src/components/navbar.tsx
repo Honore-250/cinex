@@ -26,7 +26,7 @@ export function Navbar() {
   }, [logoTaps]);
   function handleLogoTap() {
     if (logoTaps + 1 >= 6) { setLogoTaps(0); setLocation("/admin"); }
-    else setLogoTaps(t => t + 1);
+    else { setLogoTaps(t => t + 1); setLocation("/"); }
   }
 
   return (
