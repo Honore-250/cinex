@@ -55,6 +55,7 @@ export default function Watch() {
   const imaManagerRef = useRef<any>(null);
   const imaLoaderRef = useRef<any>(null);
   const imaDisplayContainerRef = useRef<any>(null);
+  const hasCompletedAdRef = useRef(false);
 
   const isMovie = mediaType === "movie";
   const unlockKey = id ? getMovieUnlockKey(guestId, mediaType || "movie", id) : "";
@@ -155,6 +156,7 @@ export default function Watch() {
     }
 
     setAdError("");
+    hasCompletedAdRef.current = false;
     setAdLoading(true);
     setAdOpen(true);
     logAdEvent("ad-request");
@@ -177,8 +179,19 @@ export default function Watch() {
           const manager = event.getAdsManager(adVideoRef.current);
           imaManagerRef.current = manager;
 
-          // COMPLETE means the creative actually finished; skip/close/error does not unlock.
-          manager.addEventListener(ima.AdEvent.Type.COMPLETE, unlockMovie);
+          // Only unlock after at least one creative completed and the ad pod ended.
+          manager.addEventListener(ima.AdEvent.Type.COMPLETE, () => {
+            hasCompletedAdRef.current = true;
+          });
+          manager.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+            if (hasCompletedAdRef.current) {
+              unlockMovie();
+            } else {
+              setAdLoading(false);
+              setAdOpen(false);
+              setAdError("No advertisement was completed. The movie remains locked.");
+            }
+          });
           manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
             try { manager.destroy(); } catch { /* ignore cleanup error */ }
             imaManagerRef.current = null;
@@ -316,7 +329,7 @@ export default function Watch() {
 
       <div
         className="absolute inset-0 z-[60] bg-black"
-        style={{ display: adOpen ? "block" : "none" }}
+        style={{ visibility: adOpen ? "visible" : "hidden", pointerEvents: adOpen ? "auto" : "none" }}
       >
         <video ref={adVideoRef} className="absolute inset-0 h-full w-full object-contain" playsInline />
         <div ref={adContainerRef} className="absolute inset-0" />
