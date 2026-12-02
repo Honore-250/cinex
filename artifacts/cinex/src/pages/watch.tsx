@@ -93,6 +93,7 @@ export default function Watch() {
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [preRollComplete, setPreRollComplete] = useState(false);
   const [adLoading, setAdLoading] = useState(false);
+  const [adStarted, setAdStarted] = useState(false);
   const [imaReady, setImaReady] = useState(false);
   const [runtimeMinutes, setRuntimeMinutes] = useState<number | null>(null);
   const [metadataError, setMetadataError] = useState("");
@@ -166,6 +167,7 @@ export default function Watch() {
     window.localStorage.setItem(unlockKey, "unlocked");
     logAdEvent("ad-complete");
     setAdLoading(false);
+    setAdStarted(false);
     setPreRollComplete(true);
     try { adManagerRef.current?.destroy(); } catch { /* ad already completed */ }
     adManagerRef.current = null;
@@ -196,6 +198,7 @@ export default function Watch() {
     }
 
     setAdLoading(true);
+    setAdStarted(false);
     setAdError("");
     hasCompletedAdRef.current = false;
     logAdEvent("ad-request");
@@ -213,6 +216,11 @@ export default function Watch() {
         try {
           const manager = event.getAdsManager(video);
           adManagerRef.current = manager;
+          manager.addEventListener(ima.AdEvent.Type.STARTED, () => {
+            setAdStarted(true);
+            setAdLoading(false);
+            logAdEvent("ad-start");
+          });
           manager.addEventListener(ima.AdEvent.Type.COMPLETE, () => {
             hasCompletedAdRef.current = true;
           });
@@ -228,12 +236,12 @@ export default function Watch() {
             try { manager.destroy(); } catch { /* ignore cleanup error */ }
             adManagerRef.current = null;
             setAdLoading(false);
+            setAdStarted(false);
             setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
             logAdEvent("ad-error");
           });
           manager.init(width, height, ima.ViewMode.NORMAL);
           manager.start();
-          logAdEvent("ad-start");
         } catch (error) {
           setAdLoading(false);
           setAdError(error instanceof Error ? error.message : "The advertisement could not start.");
@@ -299,7 +307,7 @@ export default function Watch() {
                 <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:rounded-xl">
                   <video ref={adVideoRef} playsInline className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
                   <div ref={adContainerRef} className="absolute inset-0 h-full w-full" />
-                  {!adLoading && (
+                  {!adLoading && !adStarted && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/65 px-6 text-center">
                       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 text-white"><Play className="h-7 w-7 fill-current" /></div>
                       <p className="text-sm text-white/75">Press the button below when you're ready to watch.</p>
