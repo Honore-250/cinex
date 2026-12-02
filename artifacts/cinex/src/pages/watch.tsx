@@ -113,6 +113,7 @@ export default function Watch() {
   useEffect(() => {
     setIframeLoaded(false);
     setAdLoading(false);
+    setAdStarted(false);
     setAdError("");
     setMetadataError("");
     setRuntimeMinutes(null);
