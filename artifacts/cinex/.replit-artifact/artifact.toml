@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "CINEX"
+title = "Scholr"
 version = "1.0.0"
 id = "artifacts/cinex"
 router = "path"
