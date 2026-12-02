@@ -1,14 +1,20 @@
 import { useParams, useLocation } from "wouter";
-import { ArrowLeft, Loader2, Play, Volume2, VolumeX, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, Play, ShieldCheck } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { formatRuntime, getMovieUnlockKey, getRequiredAdSeconds } from "@/lib/movie-ad-unlock";
+import { formatRuntime, getMovieUnlockKey } from "@/lib/movie-ad-unlock";
 
-const TEST_AD_VIDEO = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
-const TEST_ADS_ENABLED = import.meta.env.DEV || import.meta.env.VITE_CINEX_TEST_ADS === "true";
+const IMA_SDK_URL = "https://imasdk.googleapis.com/js/sdkloader/ima3.js";
+const GOOGLE_TEST_VAST_TAG = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=";
+const VAST_AD_TAG = import.meta.env.VITE_CINEX_VAST_TAG || (import.meta.env.DEV ? GOOGLE_TEST_VAST_TAG : "");
+
+declare global {
+  interface Window {
+    google?: { ima?: any };
+  }
+}
 
 function getOrCreateGuestId(): string {
-  if (typeof window === "undefined") return "server";
   const storageKey = "cinex:guest-id:v1";
   const existing = window.localStorage.getItem(storageKey);
   if (existing) return existing;
@@ -32,32 +38,54 @@ export default function Watch() {
   const { mediaType, id } = useParams();
   const [, setLocation] = useLocation();
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [iframeLoaded, setIframeLoaded] = useState(false);
   const [runtimeMinutes, setRuntimeMinutes] = useState<number | null>(null);
   const [metadataError, setMetadataError] = useState("");
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
-  const [adPlaying, setAdPlaying] = useState(false);
-  const [adMuted, setAdMuted] = useState(true);
-  const [watchedSeconds, setWatchedSeconds] = useState(0);
+  const [imaReady, setImaReady] = useState(false);
   const [adError, setAdError] = useState("");
-  const [providerUnavailable, setProviderUnavailable] = useState(false);
+  const [adLoading, setAdLoading] = useState(false);
   const guestId = useRef<string>(getOrCreateGuestId()).current;
-  const watchedRef = useRef(0);
-  const lastAdTimeRef = useRef(0);
-  const completedRef = useRef(false);
+  const adContainerRef = useRef<HTMLDivElement>(null);
+  const adVideoRef = useRef<HTMLVideoElement>(null);
+  const imaManagerRef = useRef<any>(null);
+  const imaLoaderRef = useRef<any>(null);
+  const imaDisplayContainerRef = useRef<any>(null);
 
   const isMovie = mediaType === "movie";
-  const requiredAdSeconds = runtimeMinutes ? getRequiredAdSeconds(runtimeMinutes) : 0;
   const unlockKey = id ? getMovieUnlockKey(guestId, mediaType || "movie", id) : "";
+
+  useEffect(() => {
+    if (window.google?.ima) {
+      setImaReady(true);
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[src="' + IMA_SDK_URL + '"]');
+    const script = existing || document.createElement("script");
+    const onLoad = () => setImaReady(!!window.google?.ima);
+    const onError = () => setAdError("Google IMA SDK could not load. Check the connection and try again.");
+    if (!existing) {
+      script.src = IMA_SDK_URL;
+      script.async = true;
+      script.onload = onLoad;
+      script.onerror = onError;
+      document.head.appendChild(script);
+    } else {
+      script.addEventListener("load", onLoad, { once: true });
+      script.addEventListener("error", onError, { once: true });
+    }
+    return () => {
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+    };
+  }, []);
 
   useEffect(() => {
     if (!mediaType || !id || !isMovie) {
       setIsUnlocked(!isMovie);
       return;
     }
-    const alreadyUnlocked = TEST_ADS_ENABLED && window.localStorage.getItem(unlockKey) === "unlocked";
-    setIsUnlocked(alreadyUnlocked);
+    setIsUnlocked(window.localStorage.getItem(unlockKey) === "unlocked");
     setRuntimeMinutes(null);
     setMetadataError("");
     fetch(`/api/proxy/tmdb/movies/${encodeURIComponent(id)}`)
@@ -90,61 +118,107 @@ export default function Watch() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!adOpen || !adPlaying || completedRef.current) return;
-    const video = document.querySelector<HTMLVideoElement>("[data-cinex-test-ad]");
-    if (!video) return;
-    const handleTimeUpdate = () => {
-      const current = video.currentTime;
-      const previous = lastAdTimeRef.current;
-      const delta = current >= previous ? current - previous : 0;
-      lastAdTimeRef.current = current;
-      if (delta <= 0) return;
-      const next = Math.min(requiredAdSeconds, watchedRef.current + delta);
-      watchedRef.current = next;
-      setWatchedSeconds(next);
-      if (next >= requiredAdSeconds) {
-        completedRef.current = true;
-        if (TEST_ADS_ENABLED) window.localStorage.setItem(unlockKey, "unlocked");
-        logAdEvent("test-ad-complete");
-        setIsUnlocked(true);
-        setAdOpen(false);
-        setAdPlaying(false);
-      }
-    };
-    video.addEventListener("timeupdate", handleTimeUpdate);
-    return () => video.removeEventListener("timeupdate", handleTimeUpdate);
-  }, [adOpen, adPlaying, requiredAdSeconds, unlockKey]);
+  useEffect(() => () => {
+    try { imaManagerRef.current?.destroy(); } catch { /* SDK may already be disposed */ }
+    try { imaLoaderRef.current?.destroy(); } catch { /* SDK may already be disposed */ }
+  }, []);
 
   if (!mediaType || !id) return <div>Invalid URL</div>;
 
+  const unlockMovie = () => {
+    window.localStorage.setItem(unlockKey, "unlocked");
+    logAdEvent("ad-complete");
+    setIsUnlocked(true);
+    setAdOpen(false);
+    setAdLoading(false);
+    try { imaManagerRef.current?.destroy(); } catch { /* already completed */ }
+    imaManagerRef.current = null;
+  };
+
   const startAd = () => {
-    if (!TEST_ADS_ENABLED) {
-      setProviderUnavailable(true);
+    if (!window.google?.ima || !imaReady) {
+      setAdError("The IMA player is still loading. Please try again in a moment.");
       return;
     }
-    watchedRef.current = 0;
-    lastAdTimeRef.current = 0;
-    completedRef.current = false;
-    setWatchedSeconds(0);
+    if (!VAST_AD_TAG) {
+      setAdError("No VAST ad tag is configured. Add VITE_CINEX_VAST_TAG to the CINEX deployment environment.");
+      return;
+    }
+    if (!adContainerRef.current || !adVideoRef.current) {
+      setAdError("The advertisement player is not ready. Please try again.");
+      return;
+    }
+
     setAdError("");
+    setAdLoading(true);
     setAdOpen(true);
-    logAdEvent("test-ad-request");
-  };
+    logAdEvent("ad-request");
 
-  const startMovie = () => {
-    logAdEvent("movie-start");
-  };
+    try {
+      const ima = window.google.ima;
+      const displayContainer = new ima.AdDisplayContainer(adContainerRef.current, adVideoRef.current);
+      imaDisplayContainerRef.current = displayContainer;
+      // Must be initialized directly from the user's click for mobile browser playback.
+      displayContainer.initialize();
 
-  const handleAdEnded = (video: HTMLVideoElement) => {
-    lastAdTimeRef.current = 0;
-    video.currentTime = 0;
-    if (adOpen && !completedRef.current) {
-      video.play().catch(() => setAdError("Tap the video area to resume the sample advertisement."));
+      const loader = new ima.AdsLoader(displayContainer);
+      imaLoaderRef.current = loader;
+
+      loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event: any) => {
+        try {
+          const manager = event.getAdsManager(adVideoRef.current);
+          imaManagerRef.current = manager;
+
+          manager.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, unlockMovie);
+          manager.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, unlockMovie);
+          manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
+            try { manager.destroy(); } catch { /* ignore cleanup error */ }
+            imaManagerRef.current = null;
+            setAdLoading(false);
+            setAdOpen(false);
+            setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad provider returned an error. No movie unlock was granted.");
+            logAdEvent("ad-error");
+          });
+
+          const width = Math.max(320, adContainerRef.current?.clientWidth || window.innerWidth);
+          const height = Math.max(180, adContainerRef.current?.clientHeight || window.innerHeight);
+          manager.init(width, height, ima.ViewMode.NORMAL);
+          manager.start();
+          setAdLoading(false);
+          logAdEvent("ad-start");
+        } catch (error) {
+          setAdLoading(false);
+          setAdOpen(false);
+          setAdError(error instanceof Error ? error.message : "Could not start the advertisement.");
+          logAdEvent("ad-error");
+        }
+      }, false);
+
+      loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (event: any) => {
+        setAdLoading(false);
+        setAdOpen(false);
+        setAdError(event.getError?.()?.getMessage?.() || "No advertisement was returned. Please try again later.");
+        logAdEvent("ad-error");
+      }, false);
+
+      const request = new ima.AdsRequest();
+      request.adTagUrl = VAST_AD_TAG.includes("correlator=")
+        ? VAST_AD_TAG + Date.now()
+        : VAST_AD_TAG;
+      request.linearAdSlotWidth = width;
+      request.linearAdSlotHeight = height;
+      request.nonLinearAdSlotWidth = width;
+      request.nonLinearAdSlotHeight = Math.round(height / 3);
+      request.setAdWillAutoPlay(true);
+      request.setAdWillPlayMuted(false);
+      loader.requestAds(request);
+    } catch (error) {
+      setAdLoading(false);
+      setAdOpen(false);
+      setAdError(error instanceof Error ? error.message : "Could not initialize Google IMA.");
+      logAdEvent("ad-error");
     }
   };
-
-  const progress = requiredAdSeconds > 0 ? Math.min(100, (watchedSeconds / requiredAdSeconds) * 100) : 0;
 
   return (
     <div className="fixed inset-0 bg-black z-50 overflow-hidden flex flex-col">
@@ -157,51 +231,48 @@ export default function Watch() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">CINEX access</p>
             <h1 className="mt-2 text-2xl font-bold text-white">Watch an ad to unlock this movie</h1>
             <p className="mt-2 text-sm leading-6 text-white/60">
-              Complete one short advertisement to watch the full movie without interruptions.
+              Complete the advertisement to watch the full movie without interruptions.
             </p>
 
             {runtimeMinutes === null ? (
               <div className="mt-6 flex items-center justify-center gap-2 text-sm text-white/60">
                 {metadataError ? null : <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{metadataError || "Loading movie runtime from catalogue…"}</span>
+                <span>{metadataError || "Loading movie runtime…"}</span>
               </div>
             ) : (
               <div className="mt-5 rounded-xl bg-black/30 p-4">
                 <div className="flex items-center justify-between text-sm text-white/60">
-                  <span>Catalogue runtime</span><strong className="text-white">{formatRuntime(runtimeMinutes)}</strong>
+                  <span>Movie runtime</span><strong className="text-white">{formatRuntime(runtimeMinutes)}</strong>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-sm text-white/60">
-                  <span>Ad required</span><strong className="text-primary">{requiredAdSeconds} seconds</strong>
+                <div className="mt-2 text-left text-xs leading-5 text-white/45">
+                  Ad length is supplied by the advertising provider. CINEX unlocks only after IMA reports successful completion.
                 </div>
               </div>
             )}
 
             {metadataError && (
               <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-left text-sm text-red-300">
-                Runtime detection failed. Playback stays locked so the wrong ad duration is not applied.
+                Runtime detection failed. Movie playback remains locked.
               </p>
             )}
-
-            {providerUnavailable && (
-              <p className="mt-4 rounded-lg bg-amber-500/10 p-3 text-left text-sm text-amber-200">
-                No real ad provider is connected yet. Enable CINEX test ads in development to test this flow.
-              </p>
+            {adError && (
+              <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-left text-sm text-red-300">{adError}</p>
             )}
 
             <button
               type="button"
               onClick={startAd}
-              disabled={!runtimeMinutes || !!metadataError || adOpen}
+              disabled={!runtimeMinutes || !!metadataError || !imaReady || adLoading}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 font-semibold text-black transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Play className="h-4 w-4 fill-current" />
-              Watch {requiredAdSeconds || ""}s ad to unlock
+              {imaReady ? <Play className="h-4 w-4 fill-current" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+              {adLoading ? "Loading advertisement…" : imaReady ? "Watch ad to unlock movie" : "Loading ad player…"}
             </button>
             <button onClick={() => setLocation(`/${mediaType}/${id}`)} className="mt-4 text-sm text-white/50 hover:text-white">
               Back to movie details
             </button>
             <p className="mt-5 text-[11px] leading-5 text-white/35">
-              Unlock is saved on this browser profile. Account-wide syncing requires CINEX user accounts.
+              This browser remembers the unlock for this movie. Account-wide syncing requires CINEX user accounts.
             </p>
           </div>
         </div>
@@ -232,48 +303,22 @@ export default function Watch() {
           className="w-full h-full border-0 absolute inset-0 z-10"
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
-          onLoad={() => { setIframeLoaded(true); startMovie(); }}
           title="CINEX movie player"
         />
       )}
 
-      {adOpen && (
-        <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-black p-4">
-          <div className="mb-3 flex w-full max-w-3xl items-center justify-between text-white">
-            <div>
-              <p className="font-semibold">CINEX sample advertisement</p>
-              <p className="text-xs text-white/60">Testing only — this is not a paid advertisement.</p>
-            </div>
-            <button onClick={() => setAdMuted(value => !value)} aria-label={adMuted ? "Unmute sample ad" : "Mute sample ad"} className="rounded-full bg-white/10 p-2">
-              {adMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </button>
+      <div
+        ref={adContainerRef}
+        className="absolute inset-0 z-[60] bg-black"
+        style={{ display: adOpen ? "block" : "none" }}
+      >
+        <video ref={adVideoRef} className="absolute inset-0 h-full w-full object-contain" playsInline />
+        {adOpen && (
+          <div className="absolute left-4 top-4 z-[61] rounded bg-black/70 px-3 py-2 text-xs text-white">
+            {import.meta.env.DEV ? "Google IMA test advertisement" : "Advertisement"}
           </div>
-          <video
-            data-cinex-test-ad
-            src={TEST_AD_VIDEO}
-            autoPlay
-            muted={adMuted}
-            playsInline
-            controls={false}
-            onPlay={() => { setAdPlaying(true); logAdEvent("test-ad-start"); }}
-            onPause={() => setAdPlaying(false)}
-            onEnded={event => handleAdEnded(event.currentTarget)}
-            onError={() => { setAdPlaying(false); setAdError("The sample advertisement could not load. No unlock was granted."); logAdEvent("test-ad-error"); }}
-            className="max-h-[65vh] w-full max-w-3xl bg-black"
-          />
-          <div className="mt-5 w-full max-w-3xl">
-            <div className="mb-2 flex justify-between text-xs text-white/70">
-              <span>Watch the complete ad</span>
-              <span>{Math.floor(watchedSeconds)} / {requiredAdSeconds}s</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
-            </div>
-            {adError && <p className="mt-3 text-center text-sm text-red-300">{adError}</p>}
-            <p className="mt-3 text-center text-xs text-white/40">The movie will unlock automatically when the required ad time has actually played.</p>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
