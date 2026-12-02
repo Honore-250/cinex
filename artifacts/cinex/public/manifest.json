@@ -1,11 +1,11 @@
 {
-  "name": "CINEX",
-  "short_name": "CINEX",
-  "description": "Stream and download 2,400+ Kinyarwanda-dubbed movies. Watch anytime, anywhere.",
+  "name": "Scholr",
+  "short_name": "Scholr",
+  "description": "Discover movies and series, build your watchlist and enjoy a cinematic viewing experience.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#09090b",
-  "theme_color": "#e11d48",
+  "theme_color": "#09090b",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -16,5 +16,5 @@
     }
   ],
   "categories": ["entertainment", "video"],
-  "lang": "rw"
+  "lang": "en"
 }
