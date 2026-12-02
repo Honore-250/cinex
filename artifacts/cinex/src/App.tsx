@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -32,6 +33,13 @@ function Router() {
 }
 
 function App() {
+  const [showIntro, setShowIntro] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowIntro(false), 2900);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -39,6 +47,16 @@ function App() {
           <Router />
         </WouterRouter>
         <Toaster />
+        {showIntro && (
+          <div className="scholr-intro" role="presentation" aria-label="Scholr">
+            <div className="scholr-intro-glow" />
+            <div className="scholr-intro-lockup">
+              <span className="scholr-intro-s">S</span>
+              <span className="scholr-intro-rest">cholr.</span>
+            </div>
+            <div className="scholr-intro-tagline">A STORY IS WAITING</div>
+          </div>
+        )}
       </TooltipProvider>
     </QueryClientProvider>
   );
