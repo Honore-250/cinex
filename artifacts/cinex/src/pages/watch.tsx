@@ -57,7 +57,13 @@ function getVastAdTag(runtimeMinutes: number): string {
   // Google sample inventory is used only for local integration testing.
   if (import.meta.env.DEV) return GOOGLE_TEST_VAST_TAG;
   const band = runtimeMinutes < 30 ? "SHORT" : runtimeMinutes < 60 ? "MEDIUM" : runtimeMinutes <= 120 ? "LONG" : "FEATURE";
-  return import.meta.env["VITE_CINEX_VAST_TAG_" + band] || import.meta.env.VITE_CINEX_VAST_TAG || "";
+  const tags = {
+    SHORT: import.meta.env.VITE_CINEX_VAST_TAG_SHORT,
+    MEDIUM: import.meta.env.VITE_CINEX_VAST_TAG_MEDIUM,
+    LONG: import.meta.env.VITE_CINEX_VAST_TAG_LONG,
+    FEATURE: import.meta.env.VITE_CINEX_VAST_TAG_FEATURE,
+  };
+  return tags[band] || import.meta.env.VITE_CINEX_VAST_TAG || "";
 }
 
 function formatRuntime(runtimeMinutes: number): string {
