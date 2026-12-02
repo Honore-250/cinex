@@ -1,15 +1,24 @@
 {
   "id": "/",
-  "name": "Scholr",
+  "name": "Scholr — Movies & Series",
   "short_name": "Scholr",
-  "description": "Discover movies and series on Scholr.",
+  "description": "Discover movies and series, build your watchlist, and enjoy your next story with Scholr.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#070709",
+  "theme_color": "#070709",
   "orientation": "portrait-primary",
-  "icons": [{"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}],
+  "icons": [
+    {
+      "src": "/favicon.svg?v=3",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
   "categories": ["entertainment", "video"],
-  "lang": "en"
+  "lang": "en",
+  "prefer_related_applications": false
 }
