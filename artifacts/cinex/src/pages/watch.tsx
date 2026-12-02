@@ -10,6 +10,7 @@ export default function Watch() {
   const [, setLocation] = useLocation();
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [watchAdsVisible, setWatchAdsVisible] = useState(false);
   const [testAdOpen, setTestAdOpen] = useState(false);
   const [testAdResult, setTestAdResult] = useState("");
 
@@ -17,8 +18,15 @@ export default function Watch() {
     fetch("/api/ad-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "movie-start" }) }).catch(() => {});
   }, [mediaType, id]);
 
+  // Show the voluntary Watch Ads prompt two minutes after the movie iframe loads.
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    if (!iframeLoaded) return;
+    const timer = window.setTimeout(() => setWatchAdsVisible(true), 2 * 60 * 1000);
+    return () => window.clearTimeout(timer);
+  }, [iframeLoaded, mediaType, id]);
+
+  useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>;
     const handleMouseMove = () => {
       setControlsVisible(true);
       clearTimeout(timeout);
@@ -35,7 +43,7 @@ export default function Watch() {
   if (!mediaType || !id) return <div>Invalid URL</div>;
 
   const startAdInterruptionTest = () => {
-    setTestAdResult("Starting a separate video over the movie. Listen for whether the movie audio stops.");
+    setTestAdResult("Sample test video starting. The current embedded movie player may continue playing underneath this overlay.");
     setTestAdOpen(true);
   };
 
@@ -67,13 +75,15 @@ export default function Watch() {
         )}
       </AnimatePresence>
 
-      <button
-        type="button"
-        onClick={startAdInterruptionTest}
-        className="absolute bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-black shadow-lg"
-      >
-        <Play className="h-4 w-4" /> Test ad interruption
-      </button>
+      {watchAdsVisible && !testAdOpen && (
+        <button
+          type="button"
+          onClick={startAdInterruptionTest}
+          className="absolute bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-black shadow-lg"
+        >
+          <Play className="h-4 w-4" /> Watch Ads
+        </button>
+      )}
 
       <iframe
         src={`https://vidsrc.me/embed/${mediaType}/${id}`}
@@ -100,7 +110,7 @@ export default function Watch() {
             autoPlay
             playsInline
             controls
-            onPlay={() => setTestAdResult("Test video is playing. Check whether the movie's sound has stopped behind it.")}
+            onPlay={() => setTestAdResult("Test video is playing. Check whether the movie's sound continues behind it.")}
             onEnded={() => setTestAdResult("Test video ended. Close this panel to return to the movie.")}
             onError={() => setTestAdResult("The sample video could not load. Check the connection and try again.")}
             className="max-h-[70vh] w-full max-w-3xl bg-black"
