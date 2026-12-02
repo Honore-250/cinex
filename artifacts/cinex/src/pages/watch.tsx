@@ -53,9 +53,7 @@ export default function Watch() {
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white text-2xl font-black text-zinc-950 shadow-lg">
-              S<span className="text-rose-600">.</span>
-            </div>
+            <div className="text-5xl font-black leading-none tracking-tighter text-rose-600">S</div>
           </div>
 
           <div className="w-full max-w-6xl px-0 sm:px-6">
@@ -134,9 +132,7 @@ export default function Watch() {
             )}
           </AnimatePresence>
 
-          <div className="pointer-events-none absolute right-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white text-2xl font-black text-zinc-950 shadow-lg sm:right-6 sm:top-5">
-            scholr<span className="text-primary">.</span>
-          </div>
+          <div className="pointer-events-none absolute right-5 top-4 z-40 text-5xl font-black leading-none tracking-tighter text-rose-600 sm:right-7 sm:top-5">S</div>
 
           <iframe
             src={`https://vidsrc.me/embed/${mediaType}/${id}`}
