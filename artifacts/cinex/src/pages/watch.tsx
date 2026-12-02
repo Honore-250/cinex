@@ -43,6 +43,13 @@ export default function Watch() {
   const [adError, setAdError] = useState("");
 
   useEffect(() => {
+    setPreRollComplete(false);
+    setIframeLoaded(false);
+    setAdLoading(false);
+    setAdError("");
+  }, [mediaType, id]);
+
+  useEffect(() => {
     if (!iframeLoaded) return;
     fetch("/api/ad-events", {
       method: "POST",
