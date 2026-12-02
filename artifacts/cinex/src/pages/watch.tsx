@@ -106,7 +106,7 @@ export default function Watch() {
       if (next >= requiredAdSeconds) {
         completedRef.current = true;
         if (TEST_ADS_ENABLED) window.localStorage.setItem(unlockKey, "unlocked");
-        logAdEvent("ad-complete");
+        logAdEvent("test-ad-complete");
         setIsUnlocked(true);
         setAdOpen(false);
         setAdPlaying(false);
@@ -129,7 +129,7 @@ export default function Watch() {
     setWatchedSeconds(0);
     setAdError("");
     setAdOpen(true);
-    logAdEvent("ad-request");
+    logAdEvent("test-ad-request");
   };
 
   const startMovie = () => {
@@ -255,10 +255,10 @@ export default function Watch() {
             muted={adMuted}
             playsInline
             controls={false}
-            onPlay={() => { setAdPlaying(true); logAdEvent("ad-start"); }}
+            onPlay={() => { setAdPlaying(true); logAdEvent("test-ad-start"); }}
             onPause={() => setAdPlaying(false)}
             onEnded={event => handleAdEnded(event.currentTarget)}
-            onError={() => { setAdPlaying(false); setAdError("The sample advertisement could not load. No unlock was granted."); logAdEvent("ad-error"); }}
+            onError={() => { setAdPlaying(false); setAdError("The sample advertisement could not load. No unlock was granted."); logAdEvent("test-ad-error"); }}
             className="max-h-[65vh] w-full max-w-3xl bg-black"
           />
           <div className="mt-5 w-full max-w-3xl">
