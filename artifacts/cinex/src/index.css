@@ -337,3 +337,88 @@
     inset: -1px;
   }
 }
+
+/* Cinematic brand reveal on a fresh app launch */
+.scholr-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #070709;
+  animation: scholr-intro-exit 650ms ease 2.2s forwards;
+  pointer-events: none;
+}
+.scholr-intro-glow {
+  position: absolute;
+  width: min(78vw, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(225, 29, 72, .16) 0%, rgba(225, 29, 72, .045) 38%, transparent 70%);
+  filter: blur(18px);
+  animation: scholr-glow-in 1.4s ease both;
+}
+.scholr-intro-lockup {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  white-space: nowrap;
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-weight: 900;
+  letter-spacing: -.055em;
+  line-height: .9;
+}
+.scholr-intro-s {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  color: #e11d48;
+  font-size: clamp(6.5rem, 24vw, 12rem);
+  transform-origin: center;
+  animation: scholr-s-settle 1.25s cubic-bezier(.2,.8,.2,1) .25s both;
+}
+.scholr-intro-rest {
+  display: inline-block;
+  color: #f5f5f5;
+  font-size: clamp(3.5rem, 13vw, 6.5rem);
+  opacity: 0;
+  transform: translateX(-.2em);
+  animation: scholr-letters-in 700ms ease 850ms forwards;
+}
+.scholr-intro-tagline {
+  position: absolute;
+  top: calc(50% + 5.2rem);
+  color: rgba(255,255,255,.42);
+  font: 600 9px/1 'DM Sans', sans-serif;
+  letter-spacing: .38em;
+  opacity: 0;
+  animation: scholr-tagline-in 500ms ease 1.35s forwards;
+}
+@keyframes scholr-s-settle {
+  0% { transform: translateX(2.25rem) scale(1.75); }
+  65% { transform: translateX(-.12rem) scale(.96); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes scholr-letters-in {
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes scholr-tagline-in {
+  to { opacity: 1; }
+}
+@keyframes scholr-glow-in {
+  from { opacity: 0; transform: scale(.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes scholr-intro-exit {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scholr-intro, .scholr-intro-s, .scholr-intro-rest, .scholr-intro-tagline, .scholr-intro-glow {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
