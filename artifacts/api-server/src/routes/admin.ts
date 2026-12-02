@@ -70,8 +70,8 @@ router.get("/admin/stats", requireAdmin, (_req, res) => {
     last24Hours: recent.length,
     countries: Object.entries(countries).sort((a, b) => b[1] - a[1]).map(([country, count]) => ({ country, count })),
     events: recent.slice(-100).reverse().map(e => ({ type: e.type, country: e.country, at: e.at })),
-    adTagConfigured: Boolean(process.env.CINEX_VAST_AD_TAG),
-    note: "Analytics are held in server memory and reset on server restart. Country is approximate and only available when your hosting proxy supplies CF-IPCountry. Ad events are not collected until VAST ads are integrated."
+    adTagConfigured: Boolean(process.env.CINEX_VAST_AD_TAG || process.env.VITE_CINEX_VAST_TAG || process.env.VITE_CINEX_VAST_TAG_SHORT || process.env.VITE_CINEX_VAST_TAG_MEDIUM || process.env.VITE_CINEX_VAST_TAG_LONG || process.env.VITE_CINEX_VAST_TAG_FEATURE),
+    note: "Analytics are held in server memory and reset on server restart. Country is approximate and only available when your hosting proxy supplies CF-IPCountry. Ad completion events are recorded from the IMA player."
   });
 });
 router.post("/ad-events", (req, res) => {
