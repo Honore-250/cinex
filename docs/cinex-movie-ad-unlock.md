@@ -2,29 +2,42 @@
 
 ## Current implementation
 
-Movie playback is gated by a single completed ad. Before showing the ad gate, the watch page requests the movie's catalogue runtime from `/api/proxy/tmdb/movies/:id`.
+Movie playback is gated by one completed IMA pre-roll ad. The watch page reads the movie's catalogue runtime from `/api/proxy/tmdb/movies/:id`, then chooses a VAST tag configuration for that runtime band:
 
-| Catalogue runtime | Required ad watch time |
-| --- | ---: |
-| Under 30 minutes | 10 seconds |
-| 30 to under 60 minutes | 15 seconds |
-| 60 to 120 minutes | 20 seconds |
-| Over 120 minutes | 30 seconds |
+| Catalogue runtime | VAST tag environment variable |
+| --- | --- |
+| Under 30 minutes | `VITE_CINEX_VAST_TAG_SHORT` |
+| 30 to under 60 minutes | `VITE_CINEX_VAST_TAG_MEDIUM` |
+| 60 to 120 minutes | `VITE_CINEX_VAST_TAG_LONG` |
+| Over 120 minutes | `VITE_CINEX_VAST_TAG_FEATURE` |
 
-The sample ad is played in a dedicated full-screen overlay before the movie iframe is mounted. The sample clip loops as needed. Only actual video playback time advances the progress; closing the page or a failed ad does not unlock the movie. On completion, the movie is unlocked and the unlock is saved in the current browser profile. Replays in that browser profile skip the ad.
+If a band-specific tag is not configured, CINEX falls back to `VITE_CINEX_VAST_TAG`. The actual ad creative and its duration are controlled by the ad provider's campaign and VAST response; the app must not truncate an ad at an arbitrary 10/15/20/30-second timer. Configure the campaigns behind the four tags to return suitable ad lengths for each runtime band.
+
+In development, CINEX uses Google's official IMA sample VAST tag. The user's previously tested windy-imagination URL returned IMA error 1009 in the IMA Video Suite Inspector, so it is not configured as the app's tag.
+
+The IMA SDK is loaded from Google's HTML5 SDK URL. The ad display container is initialized directly from the user's button click for mobile browser compatibility. CINEX unlocks only after IMA reports `ALL_ADS_COMPLETED`. Ad load/playback errors leave the movie locked. The movie iframe is mounted only after unlock.
 
 ## Testing
 
-- In Vite development mode, the sample ad is enabled automatically.
-- A production build can explicitly enable the sample only for a controlled test deployment with `VITE_CINEX_TEST_ADS=true`.
-- The sample flower video is a test asset, not a paid advertisement and must not be used to claim advertising revenue.
-- Ad starts, completions, requests, and errors are sent to the existing `/api/ad-events` analytics endpoint.
+- Run the app in Vite development mode and open a movie. The Google IMA sample tag is used automatically.
+- The sample tag is for integration testing only and does not generate publisher revenue.
+- Test on Android Chrome as well as desktop; IMA initialization must happen from the user's click.
+- Ad requests, starts, completions, and errors are sent to the existing `/api/ad-events` analytics endpoint.
 
-## Production integration still required
+## Production configuration
 
-1. Replace the sample video with a real VAST/VMAP-capable ad provider/player SDK. A client-side timer or localStorage value is not proof of a billable ad impression.
-2. Connect CINEX user authentication and persist unlocks server-side against the authenticated user ID and movie ID. The current app has no user-account identity in the watch flow, so this first version uses a browser-scoped guest ID in localStorage; it does not sync across devices and can be cleared by the user.
-3. The current movie source is a third-party iframe. CINEX cannot inspect its underlying media element or read the stream's actual `HTMLMediaElement.duration`. The duration used here is the TMDB catalogue runtime. To meet strict media-metadata detection, migrate playback to a controlled HTML5/HLS player with authorized stream URLs and read the actual media duration from that player.
-4. Configure the real ad provider and verify its server-side completion/reward callback before granting production unlocks.
+Set the real provider's VAST tags as deployment environment variables:
 
-TV playback remains unchanged; the duration-based gate currently applies to movies.
+- `VITE_CINEX_VAST_TAG_SHORT`
+- `VITE_CINEX_VAST_TAG_MEDIUM`
+- `VITE_CINEX_VAST_TAG_LONG`
+- `VITE_CINEX_VAST_TAG_FEATURE`
+
+Optionally set `VITE_CINEX_VAST_TAG` as a fallback. Do not use a tag that returns an empty VAST response. Validate each tag in Google's IMA Video Suite Inspector before deploying.
+
+## Important production limitations
+
+1. The current movie source is a third-party iframe. CINEX cannot inspect the actual stream's `HTMLMediaElement.duration`; runtime detection currently uses TMDB catalogue metadata.
+2. Unlocks are stored in the browser's localStorage under a guest ID. They persist in that browser profile but do not sync across devices and can be cleared or modified. Production-grade rewards should be verified and persisted server-side against authenticated user and movie IDs.
+3. IMA completion is used for the client-side unlock flow. For revenue-grade reward validation, integrate the ad provider's server-side verification/postback where supported.
+4. The current ad gate applies to movies; TV playback remains unchanged.
