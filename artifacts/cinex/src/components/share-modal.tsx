@@ -156,7 +156,7 @@ export function ShareModal({ isOpen, onClose, contentId, mediaType, title, poste
             <Button
               className="w-full bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] font-medium"
               onClick={() => {
-                const text = `Watch "${title}" on CINEX: ${generatedLink}`;
+                const text = `Watch "${title}" on Scholr: ${generatedLink}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
               }}
             >
