@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const IMA_SDK_URL = "https://imasdk.googleapis.com/js/sdkloader/ima3.js";
 const GOOGLE_TEST_VAST_TAG = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=";
+// Temporary production test tag supplied for CINEX website verification.
+const HILLTOPADS_TEST_VAST_TAG = "https://windy-imagination.com/d.mhFJzzd/GRNevsZ/GdUK/zeYmV9/uTZlU/ltkgP/T/cO2COJDxMg2iN/jmkqtbN/zqYA4/M_zGY/3sMKyeZAsEakWV1Rp/d/DA0mxG";
 
 let imaSdkPromise: Promise<any> | null = null;
 
@@ -48,7 +50,7 @@ function getVastAdTag(runtimeMinutes: number): string {
     LONG: import.meta.env.VITE_CINEX_VAST_TAG_LONG,
     FEATURE: import.meta.env.VITE_CINEX_VAST_TAG_FEATURE,
   };
-  return tags[band] || import.meta.env.VITE_CINEX_VAST_TAG || "";
+  return tags[band] || import.meta.env.VITE_CINEX_VAST_TAG || HILLTOPADS_TEST_VAST_TAG;
 }
 
 function formatRuntime(runtimeMinutes: number): string {
