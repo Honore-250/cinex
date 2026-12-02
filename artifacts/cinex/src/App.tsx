@@ -11,12 +11,14 @@ import Watchlist from "@/pages/watchlist";
 import Downloads from "@/pages/downloads";
 import ShareRecipient from "@/pages/share";
 import SearchPage from "@/pages/search";
+import Admin from "@/pages/admin";
 
 const queryClient = new QueryClient();
 
 function Router() {
   return (
     <Switch>
+      <Route path="/admin" component={Admin} />
       <Route path="/" component={Home} />
       <Route path="/search" component={SearchPage} />
       <Route path="/watchlist" component={Watchlist} />
