@@ -18,7 +18,6 @@ export default function Watch() {
     fetch("/api/ad-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "movie-start" }) }).catch(() => {});
   }, [mediaType, id]);
 
-  // Show the voluntary Watch Ads prompt two minutes after the movie iframe loads.
   useEffect(() => {
     if (!iframeLoaded) return;
     const timer = window.setTimeout(() => setWatchAdsVisible(true), 2 * 60 * 1000);
@@ -70,7 +69,7 @@ export default function Watch() {
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
-            <div className="font-['Bebas_Neue'] text-2xl tracking-wider text-primary drop-shadow-md">CINEX</div>
+            <div className="font-extrabold text-2xl tracking-[-0.06em] text-white drop-shadow-md">scholr<span className="text-primary">.</span></div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -97,7 +96,7 @@ export default function Watch() {
         <div className="fixed inset-0 z-[60] flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-black p-0">
           <div className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pb-8 pt-4 text-white">
             <div>
-              <p className="font-semibold">CINEX ad interruption test</p>
+              <p className="font-semibold">Scholr advertisement</p>
               <p className="text-xs text-white/60">Sample video only — not a paid advertisement.</p>
             </div>
             <button onClick={() => setTestAdOpen(false)} aria-label="Close test ad" className="rounded-full bg-white/10 p-2">
@@ -105,7 +104,7 @@ export default function Watch() {
             </button>
           </div>
           <video
-            key="cinex-ad-interruption-test"
+            key="scholr-ad-interruption-test"
             src={TEST_AD_VIDEO}
             autoPlay
             playsInline
