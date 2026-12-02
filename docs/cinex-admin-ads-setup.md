@@ -1,4 +1,4 @@
-# CINEX Admin and Ad Configuration
+# Scholr Admin and Ad Configuration
 
 ## Required server environment variables
 
@@ -13,7 +13,7 @@ Example: generate a signing secret locally with `openssl rand -hex 32`. Do not s
 
 ## Hidden admin entry
 
-Tap the CINEX wordmark six times within roughly 2.5 seconds on desktop navbar or mobile navigation to open `/admin`. The route is not a security boundary: server-side login is required. Login sessions are signed, HttpOnly, Secure, SameSite=Strict cookies and expire after eight hours. Failed login attempts are rate-limited per server-observed IP.
+Tap the Scholr wordmark six times within roughly 2.5 seconds on desktop navbar or mobile navigation to open `/admin`. The route is not a security boundary: server-side login is required. Login sessions are signed, HttpOnly, Secure, SameSite=Strict cookies and expire after eight hours. Failed login attempts are rate-limited per server-observed IP.
 
 ## Analytics
 
@@ -21,4 +21,4 @@ Movie-start events are collected from the current watch page. Ad-start, ad-compl
 
 ## Player integration status
 
-The current movie source is an external iframe embed, which CINEX cannot reliably pause, seek, or resume. The admin portal therefore reports VAST configuration status, but actual ad playback and ad event tracking still require a player integration that CINEX controls. A VAST tag should be configured as a server environment variable after the provider issues it.
+The current movie source is an external iframe embed, which the current external player cannot reliably pause, seek, or resume. The admin portal therefore reports VAST configuration status, but actual ad playback and ad event tracking still require a player integration that CINEX controls. A VAST tag should be configured as a server environment variable after the provider issues it.
