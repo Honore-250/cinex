@@ -66,15 +66,17 @@ router.get("/admin/stats", requireAdmin, (_req, res) => {
   for (const e of recent) countries[e.country] = (countries[e.country] || 0) + 1;
   res.json({
     totalEvents: events.length,
+    movieStarts: events.filter(e => e.type === "movie-start").length,
     last24Hours: recent.length,
     countries: Object.entries(countries).sort((a, b) => b[1] - a[1]).map(([country, count]) => ({ country, count })),
     events: recent.slice(-100).reverse().map(e => ({ type: e.type, country: e.country, at: e.at })),
-    note: "Analytics are held in server memory and reset on server restart. Country is approximate and only available when your hosting proxy supplies CF-IPCountry."
+    adTagConfigured: Boolean(process.env.CINEX_VAST_AD_TAG),
+    note: "Analytics are held in server memory and reset on server restart. Country is approximate and only available when your hosting proxy supplies CF-IPCountry. Ad events are not collected until VAST ads are integrated."
   });
 });
 router.post("/ad-events", (req, res) => {
   const type = String(req.body?.type || "");
-  if (!["ad-request", "ad-start", "ad-complete", "ad-error"].includes(type)) return res.status(400).json({ error: "Invalid event type" });
+  if (!["movie-start", "ad-request", "ad-start", "ad-complete", "ad-error"].includes(type)) return res.status(400).json({ error: "Invalid event type" });
   const countryHeader = String(req.headers["cf-ipcountry"] || "").toUpperCase();
   const country = /^[A-Z]{2}$/.test(countryHeader) ? countryHeader : "Unknown";
   events.push({ type, country, at: Date.now() });
