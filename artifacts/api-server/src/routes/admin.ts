@@ -66,7 +66,7 @@ router.get("/admin/stats", requireAdmin, (_req, res) => {
   for (const e of recent) countries[e.country] = (countries[e.country] || 0) + 1;
   res.json({
     totalEvents: events.length,
-    movieStarts: events.filter(e => e.type === "movie-start").length,
+    movieStarts: events.filter(e => e.type === "movie-start").length,\n    adStarts: events.filter(e => e.type === "ad-start").length,\n    adCompletions: events.filter(e => e.type === "ad-complete").length,
     last24Hours: recent.length,
     countries: Object.entries(countries).sort((a, b) => b[1] - a[1]).map(([country, count]) => ({ country, count })),
     events: recent.slice(-100).reverse().map(e => ({ type: e.type, country: e.country, at: e.at })),
