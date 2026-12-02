@@ -1,13 +1,17 @@
 import { useParams, useLocation } from "wouter";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Play, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const TEST_AD_VIDEO = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
 export default function Watch() {
   const { mediaType, id } = useParams();
   const [, setLocation] = useLocation();
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [testAdOpen, setTestAdOpen] = useState(false);
+  const [testAdResult, setTestAdResult] = useState("");
 
   useEffect(() => {
     fetch("/api/ad-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "movie-start" }) }).catch(() => {});
@@ -15,25 +19,25 @@ export default function Watch() {
 
   useEffect(() => {
     let timeout: NodeJS.Timeout;
-    
     const handleMouseMove = () => {
       setControlsVisible(true);
       clearTimeout(timeout);
       timeout = setTimeout(() => setControlsVisible(false), 3000);
     };
-
     window.addEventListener("mousemove", handleMouseMove);
     timeout = setTimeout(() => setControlsVisible(false), 3000);
-
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       clearTimeout(timeout);
     };
   }, []);
 
-  if (!mediaType || !id) {
-    return <div>Invalid URL</div>;
-  }
+  if (!mediaType || !id) return <div>Invalid URL</div>;
+
+  const startAdInterruptionTest = () => {
+    setTestAdResult("Starting a separate video over the movie. Listen for whether the movie audio stops.");
+    setTestAdOpen(true);
+  };
 
   return (
     <div className="fixed inset-0 bg-black z-50 overflow-hidden flex flex-col">
@@ -43,9 +47,9 @@ export default function Watch() {
           <p className="text-white/60 font-medium">Connecting to secure stream...</p>
         </div>
       )}
-      
+
       <AnimatePresence>
-        {controlsVisible && (
+        {controlsVisible && !testAdOpen && (
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -58,19 +62,55 @@ export default function Watch() {
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
-            <div className="font-['Bebas_Neue'] text-2xl tracking-wider text-primary drop-shadow-md">
-              CINEX
-            </div>
+            <div className="font-['Bebas_Neue'] text-2xl tracking-wider text-primary drop-shadow-md">CINEX</div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      <button
+        type="button"
+        onClick={startAdInterruptionTest}
+        className="absolute bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-black shadow-lg"
+      >
+        <Play className="h-4 w-4" /> Test ad interruption
+      </button>
+
       <iframe
         src={`https://vidsrc.me/embed/${mediaType}/${id}`}
         className="w-full h-full border-0 absolute inset-0 z-10"
+        allow="autoplay; fullscreen; picture-in-picture"
         allowFullScreen
         onLoad={() => setIframeLoaded(true)}
       />
+
+      {testAdOpen && (
+        <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-black p-4">
+          <div className="mb-3 flex w-full max-w-3xl items-center justify-between text-white">
+            <div>
+              <p className="font-semibold">CINEX ad interruption test</p>
+              <p className="text-xs text-white/60">Sample video only — not a paid advertisement.</p>
+            </div>
+            <button onClick={() => setTestAdOpen(false)} aria-label="Close test ad" className="rounded-full bg-white/10 p-2">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <video
+            key="cinex-ad-interruption-test"
+            src={TEST_AD_VIDEO}
+            autoPlay
+            playsInline
+            controls
+            onPlay={() => setTestAdResult("Test video is playing. Check whether the movie's sound has stopped behind it.")}
+            onEnded={() => setTestAdResult("Test video ended. Close this panel to return to the movie.")}
+            onError={() => setTestAdResult("The sample video could not load. Check the connection and try again.")}
+            className="max-h-[70vh] w-full max-w-3xl bg-black"
+          />
+          <p className="mt-3 max-w-3xl text-center text-sm text-white/80">{testAdResult}</p>
+          <button onClick={() => setTestAdOpen(false)} className="mt-4 rounded-full bg-primary px-5 py-3 font-semibold text-black">
+            Return to movie
+          </button>
+        </div>
+      )}
     </div>
   );
 }
