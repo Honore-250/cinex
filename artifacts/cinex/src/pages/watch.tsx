@@ -10,6 +10,10 @@ export default function Watch() {
   const [iframeLoaded, setIframeLoaded] = useState(false);
 
   useEffect(() => {
+    fetch("/api/ad-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "movie-start" }) }).catch(() => {});
+  }, [mediaType, id]);
+
+  useEffect(() => {
     let timeout: NodeJS.Timeout;
     
     const handleMouseMove = () => {
