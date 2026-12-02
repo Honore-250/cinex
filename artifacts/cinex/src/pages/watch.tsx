@@ -94,8 +94,8 @@ export default function Watch() {
       />
 
       {testAdOpen && (
-        <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-black p-4">
-          <div className="mb-3 flex w-full max-w-3xl items-center justify-between text-white">
+        <div className="fixed inset-0 z-[60] flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-black p-0">
+          <div className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pb-8 pt-4 text-white">
             <div>
               <p className="font-semibold">CINEX ad interruption test</p>
               <p className="text-xs text-white/60">Sample video only — not a paid advertisement.</p>
@@ -113,12 +113,14 @@ export default function Watch() {
             onPlay={() => setTestAdResult("Test video is playing. Check whether the movie's sound continues behind it.")}
             onEnded={() => setTestAdResult("Test video ended. Close this panel to return to the movie.")}
             onError={() => setTestAdResult("The sample video could not load. Check the connection and try again.")}
-            className="max-h-[70vh] w-full max-w-3xl bg-black"
+            className="h-full w-full max-h-none max-w-none bg-black object-contain"
           />
-          <p className="mt-3 max-w-3xl text-center text-sm text-white/80">{testAdResult}</p>
-          <button onClick={() => setTestAdOpen(false)} className="mt-4 rounded-full bg-primary px-5 py-3 font-semibold text-black">
-            Return to movie
-          </button>
+          <div className="absolute bottom-0 left-0 right-0 z-10 flex flex-col items-center bg-gradient-to-t from-black/90 to-transparent px-4 pb-5 pt-10">
+            <p className="max-w-3xl text-center text-sm text-white/80">{testAdResult}</p>
+            <button onClick={() => setTestAdOpen(false)} className="mt-3 rounded-full bg-primary px-5 py-3 font-semibold text-black">
+              Return to movie
+            </button>
+          </div>
         </div>
       )}
     </div>
