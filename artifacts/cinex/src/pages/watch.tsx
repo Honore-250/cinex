@@ -56,7 +56,7 @@ export default function Watch() {
       setIsUnlocked(!isMovie);
       return;
     }
-    const alreadyUnlocked = window.localStorage.getItem(unlockKey) === "unlocked";
+    const alreadyUnlocked = TEST_ADS_ENABLED && window.localStorage.getItem(unlockKey) === "unlocked";
     setIsUnlocked(alreadyUnlocked);
     setRuntimeMinutes(null);
     setMetadataError("");
@@ -105,7 +105,7 @@ export default function Watch() {
       setWatchedSeconds(next);
       if (next >= requiredAdSeconds) {
         completedRef.current = true;
-        window.localStorage.setItem(unlockKey, "unlocked");
+        if (TEST_ADS_ENABLED) window.localStorage.setItem(unlockKey, "unlocked");
         logAdEvent("ad-complete");
         setIsUnlocked(true);
         setAdOpen(false);
