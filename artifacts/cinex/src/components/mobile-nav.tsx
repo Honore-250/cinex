@@ -29,7 +29,7 @@ export function MobileNav() {
         const Icon = item.icon;
         return <Link key={item.href} href={item.href}><div className={`flex flex-col items-center justify-center w-16 h-full gap-1 cursor-pointer transition-colors ${isActive ? "text-primary" : "text-white/50 hover:text-white/80"}`}><Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2}/><span className="text-[9px] font-medium leading-none">{item.label}</span></div></Link>;
       })}
-      <button type="button" onClick={handleLogoTap} aria-label="CINEX" className="flex flex-col items-center justify-center w-16 h-full gap-1 text-primary"><span className="font-['Bebas_Neue'] text-xl tracking-wider">CINEX</span><span className="text-[9px] font-medium leading-none">Movies</span></button>
+      <button type="button" onClick={handleLogoTap} aria-label="Scholr home" className="flex flex-col items-center justify-center w-16 h-full gap-1 text-white"><span className="font-extrabold text-lg tracking-[-0.06em]">scholr<span className="text-primary">.</span></span><span className="text-[9px] font-medium leading-none text-white/60">Discover</span></button>
       {navItems.slice(2).map(item => {
         const isActive = location === item.href || location.startsWith(item.href);
         const Icon = item.icon;
