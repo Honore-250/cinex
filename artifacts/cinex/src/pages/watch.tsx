@@ -163,12 +163,12 @@ export default function Watch() {
             {runtimeMinutes === null ? (
               <div className="mt-6 flex items-center justify-center gap-2 text-sm text-white/60">
                 {metadataError ? null : <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{metadataError || "Detecting movie runtime…"}</span>
+                <span>{metadataError || "Loading movie runtime from catalogue…"}</span>
               </div>
             ) : (
               <div className="mt-5 rounded-xl bg-black/30 p-4">
                 <div className="flex items-center justify-between text-sm text-white/60">
-                  <span>Movie runtime</span><strong className="text-white">{formatRuntime(runtimeMinutes)}</strong>
+                  <span>Catalogue runtime</span><strong className="text-white">{formatRuntime(runtimeMinutes)}</strong>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-sm text-white/60">
                   <span>Ad required</span><strong className="text-primary">{requiredAdSeconds} seconds</strong>
