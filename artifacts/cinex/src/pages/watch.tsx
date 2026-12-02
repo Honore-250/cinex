@@ -6,7 +6,11 @@ import { formatRuntime, getMovieUnlockKey } from "@/lib/movie-ad-unlock";
 
 const IMA_SDK_URL = "https://imasdk.googleapis.com/js/sdkloader/ima3.js";
 const GOOGLE_TEST_VAST_TAG = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=";
-const VAST_AD_TAG = import.meta.env.VITE_CINEX_VAST_TAG || (import.meta.env.DEV ? GOOGLE_TEST_VAST_TAG : "");
+function getVastAdTag(runtimeMinutes: number): string {
+  if (import.meta.env.DEV) return GOOGLE_TEST_VAST_TAG;
+  const band = runtimeMinutes < 30 ? "SHORT" : runtimeMinutes < 60 ? "MEDIUM" : runtimeMinutes <= 120 ? "LONG" : "FEATURE";
+  return import.meta.env["VITE_CINEX_VAST_TAG_" + band] || import.meta.env.VITE_CINEX_VAST_TAG || "";
+}
 
 declare global {
   interface Window {
@@ -140,7 +144,8 @@ export default function Watch() {
       setAdError("The IMA player is still loading. Please try again in a moment.");
       return;
     }
-    if (!VAST_AD_TAG) {
+    const vastAdTag = runtimeMinutes ? getVastAdTag(runtimeMinutes) : "";
+    if (!vastAdTag) {
       setAdError("No VAST ad tag is configured. Add VITE_CINEX_VAST_TAG to the CINEX deployment environment.");
       return;
     }
@@ -201,9 +206,9 @@ export default function Watch() {
       }, false);
 
       const request = new ima.AdsRequest();
-      request.adTagUrl = VAST_AD_TAG.includes("correlator=")
-        ? VAST_AD_TAG + Date.now()
-        : VAST_AD_TAG;
+      request.adTagUrl = vastAdTag.includes("correlator=")
+        ? vastAdTag + Date.now()
+        : vastAdTag;
       request.linearAdSlotWidth = width;
       request.linearAdSlotHeight = height;
       request.nonLinearAdSlotWidth = width;
@@ -244,7 +249,7 @@ export default function Watch() {
                   <span>Movie runtime</span><strong className="text-white">{formatRuntime(runtimeMinutes)}</strong>
                 </div>
                 <div className="mt-2 text-left text-xs leading-5 text-white/45">
-                  Ad length is supplied by the advertising provider. CINEX unlocks only after IMA reports successful completion.
+                  The ad tag is selected using this movie's runtime. The ad provider controls the actual creative length; CINEX unlocks only after IMA reports completion.
                 </div>
               </div>
             )}
