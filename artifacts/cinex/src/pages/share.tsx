@@ -54,7 +54,7 @@ export default function ShareRecipient() {
 
       <header className="h-20 flex items-center px-6 md:px-10 relative z-10">
         <div className="font-['Bebas_Neue'] text-3xl tracking-wider text-primary">
-          CINEX
+          SCHOLR
         </div>
         <div className="ml-4 pl-4 border-l border-white/20 text-sm font-medium text-white/60">
           Private Screening
