@@ -35,7 +35,7 @@ export function Navbar() {
         <div className="container mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-8">
             <button type="button" onClick={handleLogoTap} aria-label="Scholr home" className="font-['Inter'] font-extrabold text-2xl tracking-[-0.06em] text-white cursor-pointer">
-              scholr<span className="text-primary">.</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-2xl font-black text-zinc-950 shadow-lg">S<span className="text-rose-600">.</span></span>
             </button>
             <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
               <Link href="/" className={`transition-colors hover:text-primary ${location === '/' ? 'text-white' : 'text-white/60'}`}>Home</Link>
