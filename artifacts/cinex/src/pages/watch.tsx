@@ -38,21 +38,6 @@ function loadImaSdk(): Promise<any> {
   return imaSdkPromise;
 }
 
-function getOrCreateGuestId(): string {
-  const storageKey = "cinex:guest-id:v1";
-  const existing = window.localStorage.getItem(storageKey);
-  if (existing) return existing;
-  const generated = typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `guest-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  window.localStorage.setItem(storageKey, generated);
-  return generated;
-}
-
-function getUnlockKey(guestId: string, mediaType: string, movieId: string): string {
-  return `cinex:movie-unlock:v1:${guestId}:${mediaType}:${movieId}`;
-}
-
 function getVastAdTag(runtimeMinutes: number): string {
   // Google sample inventory is used only for local integration testing.
   if (import.meta.env.DEV) return GOOGLE_TEST_VAST_TAG;
@@ -87,7 +72,6 @@ export default function Watch() {
   const adContainerRef = useRef<HTMLDivElement>(null);
   const adVideoRef = useRef<HTMLVideoElement>(null);
   const adManagerRef = useRef<any>(null);
-  const guestId = useRef<string>(getOrCreateGuestId()).current;
   const hasCompletedAdRef = useRef(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
@@ -100,7 +84,6 @@ export default function Watch() {
   const [adError, setAdError] = useState("");
 
   const isMovie = mediaType === "movie";
-  const unlockKey = id ? getUnlockKey(guestId, mediaType || "movie", id) : "";
 
   useEffect(() => {
     let active = true;
@@ -123,7 +106,8 @@ export default function Watch() {
       return;
     }
 
-    setPreRollComplete(window.localStorage.getItem(unlockKey) === "unlocked");
+    // Require a fresh completed ad whenever a movie watch session starts.
+    setPreRollComplete(false);
     fetch(`/api/proxy/tmdb/movies/${encodeURIComponent(id)}`)
       .then(async response => {
         if (!response.ok) throw new Error("Movie runtime could not be loaded.");
@@ -137,7 +121,7 @@ export default function Watch() {
         setRuntimeMinutes(runtime);
       })
       .catch(error => setMetadataError(error instanceof Error ? error.message : "Could not load movie runtime."));
-  }, [mediaType, id, isMovie, unlockKey]);
+  }, [mediaType, id, isMovie]);
 
   useEffect(() => {
     if (!iframeLoaded) return;
@@ -165,7 +149,6 @@ export default function Watch() {
   }, []);
 
   const completeUnlock = () => {
-    window.localStorage.setItem(unlockKey, "unlocked");
     logAdEvent("ad-complete");
     setAdLoading(false);
     setAdStarted(false);
