@@ -204,7 +204,7 @@ export default function Detail() {
                 <Link href={`/watch/${mediaType}/${contentId}`}>
                   <Button size="lg" className="bg-primary hover:bg-primary/90 text-white font-medium px-8 h-12 rounded-full text-base">
                     <Play className="w-5 h-5 mr-2 fill-current" />
-                    Watch Now
+                    Watch Ads and Movie
                   </Button>
                 </Link>
                 
