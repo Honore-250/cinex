@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LockKeyhole, LogOut, RefreshCw, ShieldCheck, Eye, Play, CheckCircle2, AlertCircle, Globe2 } from "lucide-react";
 
-type Stats = { totalEvents: number; movieStarts: number; adTagConfigured: boolean; last24Hours: number; countries: { country: string; count: number }[]; events: { type: string; country: string; at: number }[]; note: string };
+type Stats = { totalEvents: number; movieStarts: number; adStarts: number; adCompletions: number; adTagConfigured: boolean; last24Hours: number; countries: { country: string; count: number }[]; events: { type: string; country: string; at: number }[]; note: string };
 const api = (path: string, init?: RequestInit) => fetch(`/api${path}`, { credentials: "include", ...init });
 
 export default function Admin() {
@@ -24,7 +24,7 @@ export default function Admin() {
   }
   async function logout() { await api("/admin/logout", { method: "POST" }); setAuthenticated(false); setUsername(""); }
   const s = stats.data;
-  const count = (type: string) => s?.events.filter(e => e.type === type).length || 0;
+  const count = (type: string) => type === "ad-start" ? (s?.adStarts || 0) : (s?.adCompletions || 0);
   const fmt = (n: number) => new Intl.NumberFormat().format(n);
   return <main className="min-h-screen bg-zinc-950 text-white p-4 sm:p-8">
     <div className="max-w-5xl mx-auto">
@@ -50,7 +50,7 @@ export default function Admin() {
         </div>
         <div className="bg-zinc-900 border border-white/10 rounded-xl p-4 mb-4"><h2 className="font-semibold mb-1">Video ad connection</h2><p className={s?.adTagConfigured ? "text-emerald-400 text-sm" : "text-amber-300 text-sm"}>{s?.adTagConfigured ? "VAST ad tag configured on server" : "VAST ad tag not configured yet"}</p><p className="text-white/40 text-xs mt-1">Mid-roll ads require player control. The current external embed cannot be paused/resumed by CINEX, so ad playback integration is still pending.</p></div><div className="grid md:grid-cols-2 gap-4">
           <div className="bg-zinc-900 border border-white/10 rounded-xl p-4"><h2 className="font-semibold mb-3">Approximate event activity by country</h2>{s?.countries.length ? s.countries.map(c=><div key={c.country} className="flex justify-between py-2 border-b border-white/5 text-sm"><span>{c.country}</span><strong>{fmt(c.count)} events</strong></div>) : <p className="text-white/40 text-sm">No events recorded yet.</p>}</div>
-          <div className="bg-zinc-900 border border-white/10 rounded-xl p-4"><h2 className="font-semibold mb-3">Recent ad events</h2>{s?.events.length ? s.events.slice(0,15).map((e,i)=><div key={i} className="flex justify-between py-2 border-b border-white/5 text-sm gap-2"><span className="capitalize">{e.type.replace("ad-","")}</span><span className="text-white/50">{e.country}</span><span className="text-white/40">{new Date(e.at).toLocaleString()}</span></div>) : <p className="text-white/40 text-sm">Waiting for ad events.</p>}</div>
+          <div className="bg-zinc-900 border border-white/10 rounded-xl p-4"><h2 className="font-semibold mb-3">Recent activity</h2>{s?.events.length ? s.events.slice(0,15).map((e,i)=><div key={i} className="flex justify-between py-2 border-b border-white/5 text-sm gap-2"><span className="capitalize">{e.type.replace("ad-","")}</span><span className="text-white/50">{e.country}</span><span className="text-white/40">{new Date(e.at).toLocaleString()}</span></div>) : <p className="text-white/40 text-sm">Waiting for ad events.</p>}</div>
         </div>
         {s?.note && <p className="text-white/40 text-xs mt-5 flex gap-2"><AlertCircle size={14} className="shrink-0"/>{s.note}</p>}
       </section>}
