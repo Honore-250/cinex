@@ -11,7 +11,7 @@ export default function Admin() {
   const [authenticated, setAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const stats = useQuery<Stats>({ queryKey: ["cinex-admin-stats", refresh], enabled: authenticated, queryFn: async () => {
+  const stats = useQuery<Stats>({ queryKey: ["scholr-admin-stats", refresh], enabled: authenticated, queryFn: async () => {
     const r = await api("/admin/stats"); if (!r.ok) { setAuthenticated(false); throw new Error("Session expired. Sign in again."); } return r.json();
   }});
   async function login(e: React.FormEvent) {
@@ -29,7 +29,7 @@ export default function Admin() {
   return <main className="min-h-screen bg-zinc-950 text-white p-4 sm:p-8">
     <div className="max-w-5xl mx-auto">
       <header className="flex items-center justify-between mb-8 border-b border-white/10 pb-5">
-        <div><p className="text-primary text-sm tracking-widest font-semibold">CINEX / PRIVATE</p><h1 className="text-2xl sm:text-3xl font-bold mt-1">Ad Control Room</h1></div>
+        <div><p className="text-primary text-sm tracking-widest font-semibold">SCHOLR / PRIVATE</p><h1 className="text-2xl sm:text-3xl font-bold mt-1">Ad Control Room</h1></div>
         {authenticated && <button onClick={logout} className="text-white/60 hover:text-white flex items-center gap-2"><LogOut size={18}/> Sign out</button>}
       </header>
       {!authenticated ? <section className="max-w-md mx-auto mt-12 bg-zinc-900 border border-white/10 rounded-2xl p-6">
@@ -48,7 +48,7 @@ export default function Admin() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
           {[["Movie starts",s?.movieStarts||0,Eye],["Events (24h)",s?.last24Hours||0,Globe2],["Ad starts",count("ad-start"),Play],["Ad completions",count("ad-complete"),CheckCircle2]].map(([label,value,Icon]:any)=><div key={label} className="bg-zinc-900 border border-white/10 rounded-xl p-4"><Icon size={18} className="text-primary mb-3"/><p className="text-white/50 text-xs">{label}</p><p className="text-2xl font-bold mt-1">{fmt(value)}</p></div>)}
         </div>
-        <div className="bg-zinc-900 border border-white/10 rounded-xl p-4 mb-4"><h2 className="font-semibold mb-1">Video ad connection</h2><p className={s?.adTagConfigured ? "text-emerald-400 text-sm" : "text-amber-300 text-sm"}>{s?.adTagConfigured ? "VAST ad tag configured on server" : "VAST ad tag not configured yet"}</p><p className="text-white/40 text-xs mt-1">Mid-roll ads require player control. The current external embed cannot be paused/resumed by CINEX, so ad playback integration is still pending.</p></div><div className="grid md:grid-cols-2 gap-4">
+        <div className="bg-zinc-900 border border-white/10 rounded-xl p-4 mb-4"><h2 className="font-semibold mb-1">Video ad connection</h2><p className={s?.adTagConfigured ? "text-emerald-400 text-sm" : "text-amber-300 text-sm"}>{s?.adTagConfigured ? "VAST ad tag configured on server" : "VAST ad tag not configured yet"}</p><p className="text-white/40 text-xs mt-1">Mid-roll ads require player control. The current external embed cannot be paused/resumed by SCHOLR, so ad playback integration is still pending.</p></div><div className="grid md:grid-cols-2 gap-4">
           <div className="bg-zinc-900 border border-white/10 rounded-xl p-4"><h2 className="font-semibold mb-3">Approximate event activity by country</h2>{s?.countries.length ? s.countries.map(c=><div key={c.country} className="flex justify-between py-2 border-b border-white/5 text-sm"><span>{c.country}</span><strong>{fmt(c.count)} events</strong></div>) : <p className="text-white/40 text-sm">No events recorded yet.</p>}</div>
           <div className="bg-zinc-900 border border-white/10 rounded-xl p-4"><h2 className="font-semibold mb-3">Recent activity</h2>{s?.events.length ? s.events.slice(0,15).map((e,i)=><div key={i} className="flex justify-between py-2 border-b border-white/5 text-sm gap-2"><span className="capitalize">{e.type.replace("ad-","")}</span><span className="text-white/50">{e.country}</span><span className="text-white/40">{new Date(e.at).toLocaleString()}</span></div>) : <p className="text-white/40 text-sm">Waiting for ad events.</p>}</div>
         </div>
