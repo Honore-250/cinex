@@ -22,12 +22,12 @@ function isStandalone() {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     (window.navigator as any).standalone === true ||
-    localStorage.getItem("cinex_installed") === "true"
+    localStorage.getItem("scholr_installed") === "true"
   );
 }
 
 function isDismissed() {
-  const ts = localStorage.getItem("cinex_banner_dismissed");
+  const ts = localStorage.getItem("scholr_banner_dismissed");
   if (!ts) return false;
   return Date.now() - Number(ts) < 7 * 24 * 60 * 60 * 1000;
 }
@@ -42,13 +42,13 @@ function IOSModal({ onClose }: { onClose: () => void }) {
         className="bg-zinc-900 border border-white/10 rounded-2xl p-6 w-full max-w-sm"
       >
         <h3 className="text-white font-bold text-xl mb-4 font-['Bebas_Neue'] tracking-wide">
-          Add CINEX to Home Screen
+          Add Scholr to Home Screen
         </h3>
         <div className="space-y-4">
           {[
             { icon: Share, label: "Tap the Share icon", sub: "At the bottom of Safari (or top on iPad)" },
             { icon: Plus, label: 'Select "Add to Home Screen"', sub: "Scroll down in the share sheet" },
-            { icon: Smartphone, label: "Tap Add", sub: "CINEX will appear on your home screen" },
+            { icon: Smartphone, label: "Tap Add", sub: "Scholr will appear on your home screen" },
           ].map(({ icon: Icon, label, sub }, i) => (
             <div key={i} className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0 mt-0.5">
@@ -90,7 +90,7 @@ export function InstallBanner() {
     const timer = setTimeout(() => setShow(true), 3000);
 
     if (isStandalone()) {
-      localStorage.setItem("cinex_installed", "true");
+      localStorage.setItem("scholr_installed", "true");
     }
 
     return () => {
@@ -101,7 +101,7 @@ export function InstallBanner() {
 
   const dismiss = () => {
     setShow(false);
-    localStorage.setItem("cinex_banner_dismissed", String(Date.now()));
+    localStorage.setItem("scholr_banner_dismissed", String(Date.now()));
   };
 
   const handleInstall = async () => {
@@ -111,14 +111,14 @@ export function InstallBanner() {
     }
     if (device === "ios-other") {
       const url = window.location.href;
-      prompt("Open this URL in Safari to install CINEX:", url);
+      prompt("Open this URL in Safari to install Scholr:", url);
       return;
     }
     if (deferredPrompt) {
       deferredPrompt.prompt();
       const result = await deferredPrompt.userChoice;
       if (result.outcome === "accepted") {
-        localStorage.setItem("cinex_installed", "true");
+        localStorage.setItem("scholr_installed", "true");
         setShow(false);
       }
       setDeferredPrompt(null);
@@ -126,11 +126,11 @@ export function InstallBanner() {
   };
 
   const config: Record<DeviceType, { headline: string; cta: string; sub: string }> = {
-    "android-chrome": { headline: "Get the CINEX app", cta: "Install App", sub: "Play offline · Save data · No browser needed" },
-    "ios-safari":     { headline: "Add CINEX to Home Screen", cta: "How to Install", sub: "Tap Share → Add to Home Screen in Safari" },
-    "ios-other":      { headline: "Install CINEX", cta: "Open in Safari", sub: "Open in Safari to install CINEX on your device" },
-    "desktop":        { headline: "Install CINEX for offline access", cta: "Install", sub: "Download movies and watch without internet" },
-    "unknown":        { headline: "Install CINEX", cta: "Install App", sub: "Stream and download Kinyarwanda movies" },
+    "android-chrome": { headline: "Get the Scholr app", cta: "Install App", sub: "Play offline · Save data · No browser needed" },
+    "ios-safari":     { headline: "Add Scholr to Home Screen", cta: "How to Install", sub: "Tap Share → Add to Home Screen in Safari" },
+    "ios-other":      { headline: "Install Scholr", cta: "Open in Safari", sub: "Open in Safari to install Scholr on your device" },
+    "desktop":        { headline: "Install Scholr for offline access", cta: "Install", sub: "Download movies and watch without internet" },
+    "unknown":        { headline: "Install Scholr", cta: "Install App", sub: "Stream and download Kinyarwanda movies" },
   };
 
   const info = config[device];
@@ -150,8 +150,8 @@ export function InstallBanner() {
           >
             <div className="bg-zinc-900 border border-white/10 rounded-2xl p-4 shadow-2xl shadow-black/50 backdrop-blur-sm">
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center shrink-0">
-                  <span className="text-white font-['Bebas_Neue'] text-lg tracking-wider">CX</span>
+                <div className="w-11 h-11 rounded-xl bg-transparent flex items-center justify-center shrink-0">
+                  <span className="text-rose-600 font-black text-4xl leading-none">S</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-white font-semibold text-sm leading-tight">{info.headline}</p>
