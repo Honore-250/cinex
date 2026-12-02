@@ -42,23 +42,10 @@ function loadImaSdk(): Promise<any> {
   return imaSdkPromise;
 }
 
-function getVastAdTag(runtimeMinutes: number): string {
+function getVastAdTag(): string {
   // Google sample inventory is used only for local integration testing.
   if (import.meta.env.DEV) return GOOGLE_TEST_VAST_TAG;
-  const band = runtimeMinutes < 30 ? "SHORT" : runtimeMinutes < 60 ? "MEDIUM" : runtimeMinutes <= 120 ? "LONG" : "FEATURE";
-  const tags = {
-    SHORT: import.meta.env.VITE_CINEX_VAST_TAG_SHORT,
-    MEDIUM: import.meta.env.VITE_CINEX_VAST_TAG_MEDIUM,
-    LONG: import.meta.env.VITE_CINEX_VAST_TAG_LONG,
-    FEATURE: import.meta.env.VITE_CINEX_VAST_TAG_FEATURE,
-  };
-  return tags[band] || import.meta.env.VITE_CINEX_VAST_TAG || HILLTOPADS_TEST_VAST_TAG || HILLTOPADS_BACKUP_VAST_TAG;
-}
-
-function formatRuntime(runtimeMinutes: number): string {
-  const hours = Math.floor(runtimeMinutes / 60);
-  const minutes = runtimeMinutes % 60;
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  return import.meta.env.VITE_CINEX_VAST_TAG || HILLTOPADS_TEST_VAST_TAG || HILLTOPADS_BACKUP_VAST_TAG;
 }
 
 function logAdEvent(type: string) {
@@ -83,8 +70,6 @@ export default function Watch() {
   const [adLoading, setAdLoading] = useState(false);
   const [adStarted, setAdStarted] = useState(false);
   const [imaReady, setImaReady] = useState(false);
-  const [runtimeMinutes, setRuntimeMinutes] = useState<number | null>(null);
-  const [metadataError, setMetadataError] = useState("");
   const [adError, setAdError] = useState("");
 
   const isMovie = mediaType === "movie";
@@ -102,9 +87,6 @@ export default function Watch() {
     setAdLoading(false);
     setAdStarted(false);
     setAdError("");
-    setMetadataError("");
-    setRuntimeMinutes(null);
-
     if (!isMovie || !id) {
       setPreRollComplete(true);
       return;
@@ -112,19 +94,6 @@ export default function Watch() {
 
     // Require a fresh completed ad whenever a movie watch session starts.
     setPreRollComplete(false);
-    fetch(`/api/proxy/tmdb/movies/${encodeURIComponent(id)}`)
-      .then(async response => {
-        if (!response.ok) throw new Error("Movie runtime could not be loaded.");
-        return response.json();
-      })
-      .then(data => {
-        const runtime = Number(data.runtime);
-        if (!Number.isFinite(runtime) || runtime <= 0) {
-          throw new Error("This movie does not have a valid runtime in the catalogue.");
-        }
-        setRuntimeMinutes(runtime);
-      })
-      .catch(error => setMetadataError(error instanceof Error ? error.message : "Could not load movie runtime."));
   }, [mediaType, id, isMovie]);
 
   useEffect(() => {
@@ -168,11 +137,7 @@ export default function Watch() {
       setAdError("The IMA player is still loading. Please try again in a moment.");
       return;
     }
-    if (runtimeMinutes === null) {
-      setAdError("CINEX must detect the movie runtime before requesting an advertisement.");
-      return;
-    }
-    const adTag = getVastAdTag(runtimeMinutes);
+    const adTag = getVastAdTag();
     if (!adTag) {
       setAdError("No valid VAST tag is configured for this movie length. Add the appropriate VITE_CINEX_VAST_TAG environment variable.");
       return;
@@ -245,7 +210,6 @@ export default function Watch() {
 
       const request = new ima.AdsRequest();
       request.adTagUrl = adTag.includes("correlator=") ? adTag + Date.now() : adTag;
-      request.contentDuration = runtimeMinutes * 60;
       request.setAdWillAutoPlay(false);
       request.setAdWillPlayMuted(false);
       request.linearAdSlotWidth = width;
@@ -282,17 +246,7 @@ export default function Watch() {
               <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/70">Rewarded video</span>
             </div>
 
-            {runtimeMinutes === null ? (
-              <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-zinc-950 sm:rounded-xl">
-                {metadataError ? <p className="px-6 text-center text-sm text-rose-300">{metadataError}</p> : <><Loader2 className="h-8 w-8 animate-spin text-white/60" /><p className="text-sm text-white/60">Detecting movie runtime…</p></>}
-              </div>
-            ) : (
-              <>
-                <div className="mb-3 flex items-center justify-between rounded-lg bg-white/5 px-4 py-3 text-sm">
-                  <span className="text-white/60">Movie runtime</span>
-                  <strong className="text-white">{formatRuntime(runtimeMinutes)}</strong>
-                </div>
-                <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:rounded-xl">
+            <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:rounded-xl">
                   <video ref={adVideoRef} playsInline className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
                   <div ref={adContainerRef} className="absolute inset-0 h-full w-full" />
                   {!adLoading && !adStarted && (
@@ -302,14 +256,12 @@ export default function Watch() {
                     </div>
                   )}
                   {adLoading && <div className="pointer-events-none absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2 text-sm text-white drop-shadow"><Loader2 className="h-4 w-4 animate-spin" />Loading advertisement...</div>}
-                </div>
-                <p className="mt-3 text-center text-xs text-white/45">CINEX selects an ad campaign based on movie length. The ad must finish successfully before the movie unlocks.</p>
-              </>
-            )}
+            </div>
+            <p className="mt-3 text-center text-xs text-white/45">Complete the advertisement to unlock the movie.</p>
 
             {adError && <p role="alert" className="mt-3 text-center text-sm text-rose-300">{adError}</p>}
             <div className="mt-5 flex justify-center">
-              <button onClick={startRewardedAd} disabled={adLoading || !imaReady || runtimeMinutes === null || !!metadataError} className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60">
+              <button onClick={startRewardedAd} disabled={adLoading || !imaReady} className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60">
                 {adLoading || !imaReady ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
                 {adLoading ? "Loading ad..." : !imaReady ? "Loading ad player…" : adError ? "Try advertisement again" : "Watch Ad to Unlock"}
               </button>
