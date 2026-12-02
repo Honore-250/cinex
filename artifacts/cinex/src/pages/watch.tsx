@@ -161,6 +161,7 @@ export default function Watch() {
 
     try {
       const ima = window.google.ima;
+      adVideoRef.current.load();
       const displayContainer = new ima.AdDisplayContainer(adContainerRef.current, adVideoRef.current);
       imaDisplayContainerRef.current = displayContainer;
       // Must be initialized directly from the user's click for mobile browser playback.
@@ -176,7 +177,8 @@ export default function Watch() {
           const manager = event.getAdsManager(adVideoRef.current);
           imaManagerRef.current = manager;
 
-          manager.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, unlockMovie);
+          // COMPLETE means the creative actually finished; skip/close/error does not unlock.
+          manager.addEventListener(ima.AdEvent.Type.COMPLETE, unlockMovie);
           manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
             try { manager.destroy(); } catch { /* ignore cleanup error */ }
             imaManagerRef.current = null;
@@ -209,6 +211,9 @@ export default function Watch() {
       request.adTagUrl = vastAdTag.includes("correlator=")
         ? vastAdTag + Date.now()
         : vastAdTag;
+      request.contentDuration = (runtimeMinutes || 0) * 60;
+      request.setAdWillAutoPlay(false);
+      request.setAdWillPlayMuted(false);
       request.linearAdSlotWidth = width;
       request.linearAdSlotHeight = height;
       request.nonLinearAdSlotWidth = width;
@@ -312,14 +317,14 @@ export default function Watch() {
       )}
 
       <div
-        ref={adContainerRef}
         className="absolute inset-0 z-[60] bg-black"
         style={{ display: adOpen ? "block" : "none" }}
       >
         <video ref={adVideoRef} className="absolute inset-0 h-full w-full object-contain" playsInline />
-        {adOpen && (
-          <div className="absolute left-4 top-4 z-[61] rounded bg-black/70 px-3 py-2 text-xs text-white">
-            {import.meta.env.DEV ? "Google IMA test advertisement" : "Advertisement"}
+        <div ref={adContainerRef} className="absolute inset-0" />
+        {import.meta.env.DEV && (
+          <div className="pointer-events-none absolute left-4 top-4 z-[61] rounded bg-black/70 px-3 py-2 text-xs text-white">
+            Google IMA test advertisement
           </div>
         )}
       </div>
