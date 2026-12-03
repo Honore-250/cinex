@@ -178,7 +178,7 @@ export default function Home() {
 
       <ExoClickBanner />
 
-      <div className="relative z-30 -mt-32 pb-20 space-y-6">
+      <div className="relative z-30 mt-6 pb-20 space-y-6">
         {hasTmdb && (
           <>
             <MovieCarousel
