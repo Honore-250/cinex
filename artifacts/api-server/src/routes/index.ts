@@ -3,7 +3,7 @@ import healthRouter from "./health";
 import tmdbRouter from "./tmdb";
 import watchlistRouter from "./watchlist";
 import shareRouter from "./share";
-import adminRouter from "./admin";
+import adEventsRouter from "./ad-events";
 
 const router: IRouter = Router();
 
@@ -11,6 +11,6 @@ router.use(healthRouter);
 router.use(tmdbRouter);
 router.use(watchlistRouter);
 router.use(shareRouter);
-router.use(adminRouter);
+router.use(adEventsRouter);
 
 export default router;
