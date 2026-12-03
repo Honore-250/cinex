@@ -202,8 +202,9 @@ export default function Watch() {
     try {
       // Request immersive fullscreen directly from the viewer's tap. CSS still fills the viewport
       // on browsers that do not grant the Fullscreen API request.
-      if (!document.fullscreenElement && container.requestFullscreen) {
-        container.requestFullscreen().catch(() => undefined);
+      const fullscreenTarget = video.parentElement;
+      if (!document.fullscreenElement && fullscreenTarget?.requestFullscreen) {
+        fullscreenTarget.requestFullscreen().catch(() => undefined);
       }
       // Initialize IMA synchronously inside the viewer's click for mobile browser policy.
       if (!adLoaderRef.current) {
