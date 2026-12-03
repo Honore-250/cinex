@@ -65,6 +65,7 @@ export default function Watch() {
   const adManagerRef = useRef<any>(null);
   const adLoaderRef = useRef<any>(null);
   const completedAdsRef = useRef(0);
+  const adsCompletedAtRequestRef = useRef(0);
   const [completedAds, setCompletedAds] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
@@ -147,6 +148,7 @@ export default function Watch() {
     setAdLoading(true);
     setAdStarted(false);
     setAdError("");
+    adsCompletedAtRequestRef.current = completedAdsRef.current;
     logAdEvent("ad-request");
     try {
       const ima = (window as any).google.ima;
@@ -223,7 +225,15 @@ export default function Watch() {
               if (completedAdsRef.current < 2) {
                 try { manager.destroy(); } catch { /* manager has finished */ }
                 if (adManagerRef.current === manager) adManagerRef.current = null;
-                requestNextAd();
+                if (completedAdsRef.current > adsCompletedAtRequestRef.current) {
+                  // At least one creative completed in this response; fetch the next required ad.
+                  requestNextAd();
+                } else {
+                  // An empty response must not trigger an automatic request loop.
+                  setAdLoading(false);
+                  setAdStarted(false);
+                  setAdError("No advertisement was completed. Your movie remains locked. Please try again.");
+                }
               }
             });
             manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
