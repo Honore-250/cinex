@@ -47,7 +47,7 @@ function getVastAdTags(): string[] {
   // Google sample inventory is used only for local integration testing.
   if (import.meta.env.DEV) return [GOOGLE_TEST_VAST_TAG];
   return [
-    import.meta.env.VITE_CINEX_VAST_TAG || EXOCLICK_VAST_TAG,
+    EXOCLICK_VAST_TAG,
     HILLTOPADS_TEST_VAST_TAG,
     HILLTOPADS_BACKUP_VAST_TAG,
   ];
@@ -191,7 +191,7 @@ export default function Watch() {
     }
     const adTags = getVastAdTags();
     if (!adTags.length || !adTags[0]) {
-      setAdError("No valid VAST tag is configured. Add VITE_CINEX_VAST_TAG.");
+      setAdError("No VAST ad providers are configured.");
       return;
     }
 
