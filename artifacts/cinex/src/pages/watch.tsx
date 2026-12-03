@@ -48,13 +48,9 @@ function getVastAdTag(): string {
   return import.meta.env.VITE_CINEX_VAST_TAG || HILLTOPADS_TEST_VAST_TAG || HILLTOPADS_BACKUP_VAST_TAG;
 }
 
-function logAdEvent(type: string) {
-  fetch("/api/ad-events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type }),
-    keepalive: true,
-  }).catch(() => undefined);
+function logAdEvent(_type: string) {
+  // The static frontend does not deploy the separate API server's /api/ad-events route.
+  // Keep playback independent from optional analytics until a live endpoint is configured.
 }
 
 export default function Watch() {
