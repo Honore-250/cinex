@@ -5,10 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const IMA_SDK_URL = "https://imasdk.googleapis.com/js/sdkloader/ima3.js";
 const GOOGLE_TEST_VAST_TAG = "https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=";
-// Temporary production test tag supplied for CINEX website verification.
+// ExoClick is the primary in-stream VAST provider for SCHOLR.
+const EXOCLICK_VAST_TAG = "https://s.magsrv.com/v1/vast.php?idz=6119262";
+// HilltopAds is the secondary provider; its backup tag is tried only if needed.
 const HILLTOPADS_TEST_VAST_TAG = "https://windy-imagination.com/d/m/FlzGd.G/NlvRZpG/UG/Ve/mH9DurZtUgltksPtTkcq2nOiDdME2mNDjnkDtxNiz/Yr4/M/zQYI3RMiyrZwsyaqWo1np/dNDQ0exl";
-// Retained as a fallback if the newly confirmed tag is unavailable.
-const HILLTOPADS_BACKUP_VAST_TAG = "https://windy-imagination.com/d.mhFJzzd/GRNevsZ/GdUK/zeYmV9/uTZlU/ltkgP/T/cO2COJDxMg2iN/jmkqtbN/zqYA4/M_zGY/3sMKyeZAsEakWV1Rp/d/DA0mxG";
+const HILLTOPADS_BACKUP_VAST_TAG = "https://windy-imagination.com/d.mhFJzzd/GRNevsZ/GdUK/zeYmV9/uTZlU/ltkgP/T/cO2COJDxMg2iN/jmkqtbN/zqYA4/M_zGY/3sMKyeZAsEakWV1Rp/d/DA0mx";
 
 let imaSdkPromise: Promise<any> | null = null;
 
@@ -42,10 +43,14 @@ function loadImaSdk(): Promise<any> {
   return imaSdkPromise;
 }
 
-function getVastAdTag(): string {
+function getVastAdTags(): string[] {
   // Google sample inventory is used only for local integration testing.
-  if (import.meta.env.DEV) return GOOGLE_TEST_VAST_TAG;
-  return import.meta.env.VITE_CINEX_VAST_TAG || HILLTOPADS_TEST_VAST_TAG || HILLTOPADS_BACKUP_VAST_TAG;
+  if (import.meta.env.DEV) return [GOOGLE_TEST_VAST_TAG];
+  return [
+    import.meta.env.VITE_CINEX_VAST_TAG || EXOCLICK_VAST_TAG,
+    HILLTOPADS_TEST_VAST_TAG,
+    HILLTOPADS_BACKUP_VAST_TAG,
+  ];
 }
 
 function logAdEvent(_type: string) {
@@ -62,6 +67,7 @@ export default function Watch() {
   const adLoaderRef = useRef<any>(null);
   const completedAdsRef = useRef(0);
   const adsCompletedAtRequestRef = useRef(0);
+  const providerIndexRef = useRef(0);
   const [completedAds, setCompletedAds] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
@@ -137,7 +143,7 @@ export default function Watch() {
     adManagerRef.current = null;
   };
 
-  const requestNextAd = () => {
+  const requestNextAd = (providerIndex = 0) => {
     const loader = adLoaderRef.current;
     if (!loader) {
       setAdLoading(false);
@@ -148,11 +154,14 @@ export default function Watch() {
     setAdStarted(false);
     setAdError("");
     adsCompletedAtRequestRef.current = completedAdsRef.current;
+    providerIndexRef.current = providerIndex;
     logAdEvent("ad-request");
     try {
       const ima = (window as any).google.ima;
       const request = new ima.AdsRequest();
-      const adTag = getVastAdTag();
+      const adTags = getVastAdTags();
+      const adTag = adTags[providerIndex];
+      if (!adTag) throw new Error("No more configured ad providers are available.");
       // Give every VAST request a unique cache-buster so a previous response is not reused.
       const cacheBuster = `${Date.now()}-${completedAdsRef.current}-${Math.random().toString(36).slice(2)}`;
       request.adTagUrl = `${adTag}${adTag.includes("?") ? "&" : "?"}cb=${encodeURIComponent(cacheBuster)}`;
@@ -180,8 +189,8 @@ export default function Watch() {
       setAdError("The IMA player is still loading. Please try again in a moment.");
       return;
     }
-    const adTag = getVastAdTag();
-    if (!adTag) {
+    const adTags = getVastAdTags();
+    if (!adTags.length || !adTags[0]) {
       setAdError("No valid VAST tag is configured. Add VITE_CINEX_VAST_TAG.");
       return;
     }
@@ -233,22 +242,28 @@ export default function Watch() {
                 try { manager.destroy(); } catch { /* manager has finished */ }
                 if (adManagerRef.current === manager) adManagerRef.current = null;
                 if (completedAdsRef.current > adsCompletedAtRequestRef.current) {
-                  // At least one creative completed in this response; fetch the next required ad.
-                  requestNextAd();
+                  // A creative completed; start the next required ad from the primary provider.
+                  requestNextAd(0);
+                } else if (providerIndexRef.current < getVastAdTags().length - 1) {
+                  // Empty VAST response: quietly try the next provider, without counting an ad.
+                  requestNextAd(providerIndexRef.current + 1);
                 } else {
-                  // An empty response must not trigger an automatic request loop.
                   setAdLoading(false);
                   setAdStarted(false);
-                  setAdError("No advertisement was completed. Your movie remains locked. Please try again.");
+                  setAdError("No advertisement was available from the configured providers. Please try again.");
                 }
               }
             });
             manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
               try { manager.destroy(); } catch { /* ignore cleanup error */ }
               if (adManagerRef.current === manager) adManagerRef.current = null;
-              setAdLoading(false);
-              setAdStarted(false);
-              setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
+              if (completedAdsRef.current === adsCompletedAtRequestRef.current && providerIndexRef.current < getVastAdTags().length - 1) {
+                requestNextAd(providerIndexRef.current + 1);
+              } else {
+                setAdLoading(false);
+                setAdStarted(false);
+                setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
+              }
               logAdEvent("ad-error");
             });
             const width = Math.max(320, window.innerWidth || container.clientWidth || 640);
@@ -263,9 +278,13 @@ export default function Watch() {
         }, false);
 
         loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (event: any) => {
-          setAdLoading(false);
-          setAdStarted(false);
-          setAdError(event.getError?.()?.getMessage?.() || "No playable advertisement was returned.");
+          if (completedAdsRef.current === adsCompletedAtRequestRef.current && providerIndexRef.current < getVastAdTags().length - 1) {
+            requestNextAd(providerIndexRef.current + 1);
+          } else {
+            setAdLoading(false);
+            setAdStarted(false);
+            setAdError(event.getError?.()?.getMessage?.() || "No playable advertisement was returned.");
+          }
           logAdEvent("ad-error");
         }, false);
       }
