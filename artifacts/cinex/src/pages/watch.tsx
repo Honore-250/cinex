@@ -157,7 +157,9 @@ export default function Watch() {
       const ima = (window as any).google.ima;
       const request = new ima.AdsRequest();
       const adTag = getVastAdTag();
-      request.adTagUrl = adTag.includes("correlator=") ? adTag + Date.now() : adTag;
+      // Give every VAST request a unique cache-buster so a previous response is not reused.
+      const cacheBuster = `${Date.now()}-${completedAdsRef.current}-${Math.random().toString(36).slice(2)}`;
+      request.adTagUrl = `${adTag}${adTag.includes("?") ? "&" : "?"}cb=${encodeURIComponent(cacheBuster)}`;
       request.setAdWillAutoPlay(false);
       request.setAdWillPlayMuted(false);
       const container = adContainerRef.current;
