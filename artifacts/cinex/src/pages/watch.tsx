@@ -298,7 +298,7 @@ export default function Watch() {
             </div>
           </header>
 
-          <main className={`relative z-10 mt-12 w-full max-w-4xl sm:mt-14 ${adLoading || adStarted ? "hidden" : ""}`}>
+          <main className="relative z-10 mt-12 w-full max-w-4xl sm:mt-14">
             <div className="mb-6 text-center">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.9)]" />
