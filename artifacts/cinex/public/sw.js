@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'scholr-v5';
+const CACHE_VERSION = 'scholr-v6';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const STATIC_ASSETS = ['/', '/manifest.json', '/favicon.svg'];
