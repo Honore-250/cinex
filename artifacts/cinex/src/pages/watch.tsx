@@ -160,7 +160,7 @@ export default function Watch() {
       // Give every VAST request a unique cache-buster so a previous response is not reused.
       const cacheBuster = `${Date.now()}-${completedAdsRef.current}-${Math.random().toString(36).slice(2)}`;
       request.adTagUrl = `${adTag}${adTag.includes("?") ? "&" : "?"}cb=${encodeURIComponent(cacheBuster)}`;
-      request.setAdWillAutoPlay(false);
+      request.setAdWillAutoPlay(true);
       request.setAdWillPlayMuted(false);
       const container = adContainerRef.current;
       const width = Math.max(320, container?.clientWidth || 640);
@@ -257,7 +257,7 @@ export default function Watch() {
             });
             const width = Math.max(320, window.innerWidth || container.clientWidth || 640);
             const height = Math.max(180, window.innerHeight || container.clientHeight || 360);
-            manager.init(width, height, ima.ViewMode.FULLSCREEN);
+            manager.init(width, height, document.fullscreenElement ? ima.ViewMode.FULLSCREEN : ima.ViewMode.NORMAL);
             manager.start();
           } catch (error) {
             setAdLoading(false);
@@ -294,7 +294,7 @@ export default function Watch() {
             </button>
             <div className="flex items-center gap-2">
               <span className="text-4xl font-black leading-none tracking-tighter text-rose-600">S</span>
-              <span className="text-xs font-bold tracking-[0.28em] text-white/75">CINEX</span>
+              <span className="text-xs font-bold tracking-[0.28em] text-white/75">SCHOLR</span>
             </div>
           </header>
 
@@ -318,7 +318,7 @@ export default function Watch() {
               </div>
 
               <div className={`relative aspect-video w-full overflow-hidden bg-black ${adLoading || adStarted ? "fixed inset-0 z-[70] h-[100dvh] w-screen max-w-none aspect-auto rounded-none" : ""}`}>
-                <video ref={adVideoRef} playsInline className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
+                <video ref={adVideoRef} playsInline webkit-playsinline="true" className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
                 <div ref={adContainerRef} className="absolute inset-0 h-full w-full" />
                 {!adLoading && !adStarted && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35 px-6 text-center">
@@ -356,7 +356,7 @@ export default function Watch() {
               <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Movie starts after completion</span>
             </div>
           </main>
-          <footer className={`relative z-10 mt-auto pt-10 text-center text-[10px] tracking-wide text-white/25 ${adLoading || adStarted ? "hidden" : ""}`}>CINEX · ENTERTAINMENT STARTS HERE</footer>
+          <footer className={`relative z-10 mt-auto pt-10 text-center text-[10px] tracking-wide text-white/25 ${adLoading || adStarted ? "hidden" : ""}`}>SCHOLR · ENTERTAINMENT STARTS HERE</footer>
         </div>
       ) : (
         <>
