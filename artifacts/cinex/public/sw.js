@@ -1,8 +1,7 @@
-const CACHE_VERSION = 'scholr-v4';
+const CACHE_VERSION = 'scholr-v5';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
-const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
-const STATIC_ASSETS = ['/', '/src/main.tsx', '/manifest.json', '/favicon.svg'];
+const STATIC_ASSETS = ['/', '/manifest.json', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -14,44 +13,63 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys
-        .filter((key) => /^(cinex-|scholr-)/.test(key) && key !== STATIC_CACHE && key !== RUNTIME_CACHE)
-        .map((key) => caches.delete(key))
-    )).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => /^(cinex-|scholr-)/.test(key) && key !== STATIC_CACHE)
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
+  const request = event.request;
   if (request.method !== 'GET') return;
 
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(fetch(request).catch(() => new Response(JSON.stringify({ error: 'Offline' }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' }
-    })));
+  const url = new URL(request.url);
+
+  // Never intercept third-party requests (including VAST, IMA, embeds and ad media).
+  if (url.origin !== self.location.origin) return;
+
+  // API and watch routes must always use the network; never serve stale cached responses.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/watch/')) return;
+
+  // Keep navigations network-first so current application routes are not replaced by stale HTML.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const fallback = await caches.match('/');
+        return fallback || new Response('You are offline. Please reconnect and try again.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      })
+    );
     return;
   }
 
-  if (url.hostname.includes('tmdb.org') || url.hostname.includes('image.tmdb.org')) {
-    event.respondWith(caches.open(RUNTIME_CACHE).then((cache) => cache.match(request).then((cached) => {
-      const fresh = fetch(request).then((res) => {
-        if (res.ok) cache.put(request, res.clone());
-        return res;
+  // Cache only successful same-origin static resources. Always return a real Response.
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+
+    try {
+      const response = await fetch(request);
+      if (response.ok && response.type === 'basic') {
+        const copy = response.clone();
+        event.waitUntil(
+          caches.open(STATIC_CACHE)
+            .then((cache) => cache.put(request, copy))
+            .catch(() => {})
+        );
+      }
+      return response;
+    } catch {
+      return new Response('This resource is unavailable while offline.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
-      return cached || fresh;
-    })));
-    return;
-  }
-
-  event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((res) => {
-    if (res.ok && res.type === 'basic') {
-      caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, res.clone()));
     }
-    return res;
-  })).catch(() => request.destination === 'document'
-    ? caches.match('/') || new Response('Offline', { status: 503 })
-    : undefined));
+  })());
 });
