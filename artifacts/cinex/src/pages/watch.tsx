@@ -63,7 +63,9 @@ export default function Watch() {
   const adContainerRef = useRef<HTMLDivElement>(null);
   const adVideoRef = useRef<HTMLVideoElement>(null);
   const adManagerRef = useRef<any>(null);
-  const hasCompletedAdRef = useRef(false);
+  const adLoaderRef = useRef<any>(null);
+  const completedAdsRef = useRef(0);
+  const [completedAds, setCompletedAds] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [preRollComplete, setPreRollComplete] = useState(false);
@@ -87,6 +89,11 @@ export default function Watch() {
     setAdLoading(false);
     setAdStarted(false);
     setAdError("");
+    completedAdsRef.current = 0;
+    setCompletedAds(0);
+    try { adManagerRef.current?.destroy(); } catch { /* ignore cleanup error */ }
+    adManagerRef.current = null;
+    adLoaderRef.current = null;
     if (!isMovie || !id) {
       setPreRollComplete(true);
       return;
@@ -122,12 +129,45 @@ export default function Watch() {
   }, []);
 
   const completeUnlock = () => {
-    logAdEvent("ad-complete");
     setAdLoading(false);
     setAdStarted(false);
     setPreRollComplete(true);
+    logAdEvent("ad-unlock");
     try { adManagerRef.current?.destroy(); } catch { /* ad already completed */ }
     adManagerRef.current = null;
+  };
+
+  const requestNextAd = () => {
+    const loader = adLoaderRef.current;
+    if (!loader) {
+      setAdLoading(false);
+      setAdError("The ad player is not ready. Please try again.");
+      return;
+    }
+    setAdLoading(true);
+    setAdStarted(false);
+    setAdError("");
+    logAdEvent("ad-request");
+    try {
+      const ima = (window as any).google.ima;
+      const request = new ima.AdsRequest();
+      const adTag = getVastAdTag();
+      request.adTagUrl = adTag.includes("correlator=") ? adTag + Date.now() : adTag;
+      request.setAdWillAutoPlay(false);
+      request.setAdWillPlayMuted(false);
+      const container = adContainerRef.current;
+      const width = Math.max(320, container?.clientWidth || 640);
+      const height = Math.max(180, container?.clientHeight || 360);
+      request.linearAdSlotWidth = width;
+      request.linearAdSlotHeight = height;
+      request.nonLinearAdSlotWidth = width;
+      request.nonLinearAdSlotHeight = Math.round(height / 3);
+      loader.requestAds(request);
+    } catch (error) {
+      setAdLoading(false);
+      setAdError(error instanceof Error ? error.message : "The advertisement could not be requested.");
+      logAdEvent("ad-error");
+    }
   };
 
   const startRewardedAd = () => {
@@ -139,7 +179,7 @@ export default function Watch() {
     }
     const adTag = getVastAdTag();
     if (!adTag) {
-      setAdError("No valid VAST tag is configured for this movie length. Add the appropriate VITE_CINEX_VAST_TAG environment variable.");
+      setAdError("No valid VAST tag is configured. Add VITE_CINEX_VAST_TAG.");
       return;
     }
 
@@ -153,70 +193,66 @@ export default function Watch() {
     setAdLoading(true);
     setAdStarted(false);
     setAdError("");
-    hasCompletedAdRef.current = false;
-    logAdEvent("ad-request");
 
     try {
-      // IMA initialization is synchronous inside the button click for mobile browsers.
-      video.load();
-      const displayContainer = new ima.AdDisplayContainer(container, video);
-      displayContainer.initialize();
-      const loader = new ima.AdsLoader(displayContainer);
-      const width = Math.max(320, container.clientWidth || 640);
-      const height = Math.max(180, container.clientHeight || 360);
+      // Initialize IMA synchronously inside the viewer's click for mobile browser policy.
+      if (!adLoaderRef.current) {
+        video.load();
+        const displayContainer = new ima.AdDisplayContainer(container, video);
+        displayContainer.initialize();
+        const loader = new ima.AdsLoader(displayContainer);
+        adLoaderRef.current = loader;
 
-      loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event: any) => {
-        try {
-          const manager = event.getAdsManager(video);
-          adManagerRef.current = manager;
-          manager.addEventListener(ima.AdEvent.Type.STARTED, () => {
-            setAdStarted(true);
-            setAdLoading(false);
-            logAdEvent("ad-start");
-          });
-          manager.addEventListener(ima.AdEvent.Type.COMPLETE, () => {
-            hasCompletedAdRef.current = true;
-          });
-          manager.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
-            if (hasCompletedAdRef.current) {
-              completeUnlock();
-            } else {
+        loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event: any) => {
+          try {
+            const manager = event.getAdsManager(video);
+            adManagerRef.current = manager;
+            manager.addEventListener(ima.AdEvent.Type.STARTED, () => {
+              setAdStarted(true);
               setAdLoading(false);
-              setAdError("No advertisement was completed. The movie remains locked.");
-            }
-          });
-          manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
-            try { manager.destroy(); } catch { /* ignore cleanup error */ }
-            adManagerRef.current = null;
+              logAdEvent("ad-start");
+            });
+            manager.addEventListener(ima.AdEvent.Type.COMPLETE, () => {
+              completedAdsRef.current += 1;
+              const total = completedAdsRef.current;
+              setCompletedAds(total);
+              logAdEvent("ad-complete");
+              if (total >= 2) completeUnlock();
+            });
+            manager.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+              if (completedAdsRef.current < 2) {
+                try { manager.destroy(); } catch { /* manager has finished */ }
+                if (adManagerRef.current === manager) adManagerRef.current = null;
+                requestNextAd();
+              }
+            });
+            manager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errorEvent: any) => {
+              try { manager.destroy(); } catch { /* ignore cleanup error */ }
+              if (adManagerRef.current === manager) adManagerRef.current = null;
+              setAdLoading(false);
+              setAdStarted(false);
+              setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
+              logAdEvent("ad-error");
+            });
+            const width = Math.max(320, container.clientWidth || 640);
+            const height = Math.max(180, container.clientHeight || 360);
+            manager.init(width, height, ima.ViewMode.NORMAL);
+            manager.start();
+          } catch (error) {
             setAdLoading(false);
-            setAdStarted(false);
-            setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
+            setAdError(error instanceof Error ? error.message : "The advertisement could not start.");
             logAdEvent("ad-error");
-          });
-          manager.init(width, height, ima.ViewMode.NORMAL);
-          manager.start();
-        } catch (error) {
+          }
+        }, false);
+
+        loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (event: any) => {
           setAdLoading(false);
-          setAdError(error instanceof Error ? error.message : "The advertisement could not start.");
+          setAdStarted(false);
+          setAdError(event.getError?.()?.getMessage?.() || "No playable advertisement was returned.");
           logAdEvent("ad-error");
-        }
-      }, false);
-
-      loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (event: any) => {
-        setAdLoading(false);
-        setAdError(event.getError?.()?.getMessage?.() || "No playable advertisement was returned.");
-        logAdEvent("ad-error");
-      }, false);
-
-      const request = new ima.AdsRequest();
-      request.adTagUrl = adTag.includes("correlator=") ? adTag + Date.now() : adTag;
-      request.setAdWillAutoPlay(false);
-      request.setAdWillPlayMuted(false);
-      request.linearAdSlotWidth = width;
-      request.linearAdSlotHeight = height;
-      request.nonLinearAdSlotWidth = width;
-      request.nonLinearAdSlotHeight = Math.round(height / 3);
-      loader.requestAds(request);
+        }, false);
+      }
+      requestNextAd();
     } catch (error) {
       setAdLoading(false);
       setAdError(error instanceof Error ? error.message : "The advertisement could not be loaded.");
@@ -248,7 +284,7 @@ export default function Watch() {
                 One quick step to your movie
               </div>
               <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Your movie is waiting.</h1>
-              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55 sm:text-base">Watch a short advertisement to unlock your viewing experience.</p>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55 sm:text-base">Complete two short advertisements to unlock your movie. Your viewing will then continue without ad interruptions.</p>
             </div>
 
             <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111116] shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
@@ -268,7 +304,7 @@ export default function Watch() {
                     <div className="flex h-14 w-14 items-center justify-center rounded-full border border-rose-400/30 bg-rose-600/15 text-rose-300 shadow-[0_0_45px_rgba(225,29,72,0.2)] sm:h-16 sm:w-16">
                       <Play className="ml-1 h-6 w-6 fill-current sm:h-7 sm:w-7" />
                     </div>
-                    <p className="text-xs font-medium text-white/65 sm:text-sm">Your ad will play here</p>
+                    <p className="text-xs font-medium text-white/65 sm:text-sm">Advertisement {Math.min(completedAds + 1, 2)} of 2 will play here</p>
                   </div>
                 )}
                 {adLoading && (
@@ -282,11 +318,11 @@ export default function Watch() {
                 <div className="mx-auto max-w-md text-center">
                   <button onClick={startRewardedAd} disabled={adLoading || !imaReady} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-red-600 px-6 py-4 text-sm font-extrabold tracking-wide text-white shadow-[0_10px_30px_rgba(225,29,72,0.22)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:text-base">
                     {adLoading || !imaReady ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}
-                    {adLoading ? "Preparing advertisement…" : !imaReady ? "Preparing video player…" : adError ? "Try again" : "Watch ad & unlock movie"}
+                    {adLoading ? "Preparing advertisement…" : !imaReady ? "Preparing video player…" : adError ? (completedAds > 0 ? "Retry second ad" : "Try again") : completedAds === 0 ? "Watch ad 1 of 2" : "Watch ad 2 of 2"}
                   </button>
                   <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-white/45 sm:text-xs">
                     <span className="h-1 w-1 rounded-full bg-emerald-400" />
-                    Your movie unlocks after the ad finishes
+                    {completedAds} of 2 ads completed · Movie unlocks after both finish
                   </div>
                   {adError && <p role="alert" className="mt-4 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-left text-xs leading-5 text-rose-200 sm:text-sm">{adError}</p>}
                 </div>
