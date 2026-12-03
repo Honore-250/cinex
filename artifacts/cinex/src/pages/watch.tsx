@@ -291,7 +291,7 @@ export default function Watch() {
             <div className="mb-6 text-center">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.9)]" />
-                One quick step to your movie
+                Two quick ads unlock your movie
               </div>
               <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Your movie is waiting.</h1>
               <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55 sm:text-base">Complete two short advertisements to unlock your movie. Your viewing will then continue without ad interruptions.</p>
