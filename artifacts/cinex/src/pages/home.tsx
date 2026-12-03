@@ -10,7 +10,7 @@ import {
   useGetTopRatedMovies,
   useGetNowPlayingMovies
 } from "@workspace/api-client-react";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -111,6 +111,54 @@ function TmdbHeroBanner({ items }: { items: any[] }) {
   );
 }
 
+
+function ExoClickBanner() {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const slot = document.createElement("ins");
+    slot.className = "eas6a97888e2";
+    slot.setAttribute("data-zoneid", "6119266");
+    slot.setAttribute("data-keywords", "keywords");
+    slot.setAttribute("data-sub", "123450000");
+    slot.setAttribute("data-block-ad-types", "0");
+    slot.setAttribute("data-ex-av", "name");
+    container.appendChild(slot);
+
+    let providerScript = document.querySelector<HTMLScriptElement>(
+      'script[data-exoclick-banner-provider="true"]'
+    );
+    if (!providerScript) {
+      providerScript = document.createElement("script");
+      providerScript.async = true;
+      providerScript.type = "application/javascript";
+      providerScript.src = "https://a.magsrv.com/ad-provider.js";
+      providerScript.dataset.exoclickBannerProvider = "true";
+      document.body.appendChild(providerScript);
+    }
+
+    const providerWindow = window as Window & {
+      AdProvider?: Array<{ serve: Record<string, never> }>;
+    };
+    (providerWindow.AdProvider = providerWindow.AdProvider || []).push({
+      serve: {},
+    });
+
+    return () => {
+      slot.remove();
+    };
+  }, []);
+
+  return (
+    <section className="relative z-30 mx-auto w-full max-w-6xl px-4 md:px-8" aria-label="Sponsored">
+      <div ref={containerRef} className="flex min-h-[100px] w-full items-center justify-center overflow-hidden" />
+    </section>
+  );
+}
+
 export default function Home() {
   const { data: trending, isLoading: isLoadingTrending } = useGetTrending({ media_type: "all", time_window: "day" });
   const { data: popular, isLoading: isLoadingPopular } = useGetPopularMovies();
@@ -127,6 +175,8 @@ export default function Home() {
       ) : (
         <TmdbHeroBanner items={tmdbItems} />
       )}
+
+      <ExoClickBanner />
 
       <div className="relative z-30 -mt-32 pb-20 space-y-6">
         {hasTmdb && (
