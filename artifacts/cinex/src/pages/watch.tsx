@@ -288,7 +288,7 @@ export default function Watch() {
       {!preRollComplete ? (
         <div className={`relative flex min-h-full w-full flex-col items-center bg-[radial-gradient(ellipse_at_50%_0%,rgba(225,29,72,0.18),transparent_42%),linear-gradient(180deg,#101015_0%,#07070a_58%)] px-4 pb-10 pt-5 sm:justify-center sm:px-6 sm:py-10 ${adLoading || adStarted ? "overflow-hidden" : ""}`}>
           <div className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-rose-500/70 to-transparent ${adLoading || adStarted ? "hidden" : ""}`} />
-          <header className={adLoading || adStarted ? "hidden" : "relative z-10 flex w-full max-w-5xl items-center justify-between" } className="relative z-10 flex w-full max-w-5xl items-center justify-between">
+          <header className={adLoading || adStarted ? "hidden" : "relative z-10 flex w-full max-w-5xl items-center justify-between"}>
             <button onClick={() => setLocation(`/${mediaType}/${id}`)} aria-label="Back to movie details" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/85 transition hover:border-white/25 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
