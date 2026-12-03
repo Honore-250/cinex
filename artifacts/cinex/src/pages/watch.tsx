@@ -133,6 +133,9 @@ export default function Watch() {
     setAdLoading(false);
     setAdStarted(false);
     setPreRollComplete(true);
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => undefined);
+    }
     logAdEvent("ad-unlock");
     try { adManagerRef.current?.destroy(); } catch { /* ad already completed */ }
     adManagerRef.current = null;
@@ -197,6 +200,11 @@ export default function Watch() {
     setAdError("");
 
     try {
+      // Request immersive fullscreen directly from the viewer's tap. CSS still fills the viewport
+      // on browsers that do not grant the Fullscreen API request.
+      if (!document.fullscreenElement && container.requestFullscreen) {
+        container.requestFullscreen().catch(() => undefined);
+      }
       // Initialize IMA synchronously inside the viewer's click for mobile browser policy.
       if (!adLoaderRef.current) {
         video.load();
@@ -244,9 +252,9 @@ export default function Watch() {
               setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
               logAdEvent("ad-error");
             });
-            const width = Math.max(320, container.clientWidth || 640);
-            const height = Math.max(180, container.clientHeight || 360);
-            manager.init(width, height, ima.ViewMode.NORMAL);
+            const width = Math.max(320, window.innerWidth || container.clientWidth || 640);
+            const height = Math.max(180, window.innerHeight || container.clientHeight || 360);
+            manager.init(width, height, ima.ViewMode.FULLSCREEN);
             manager.start();
           } catch (error) {
             setAdLoading(false);
@@ -275,9 +283,9 @@ export default function Watch() {
   return (
     <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-y-auto bg-[#07070a] text-white">
       {!preRollComplete ? (
-        <div className="relative flex min-h-full w-full flex-col items-center bg-[radial-gradient(ellipse_at_50%_0%,rgba(225,29,72,0.18),transparent_42%),linear-gradient(180deg,#101015_0%,#07070a_58%)] px-4 pb-10 pt-5 sm:justify-center sm:px-6 sm:py-10">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-rose-500/70 to-transparent" />
-          <header className="relative z-10 flex w-full max-w-5xl items-center justify-between">
+        <div className={`relative flex min-h-full w-full flex-col items-center bg-[radial-gradient(ellipse_at_50%_0%,rgba(225,29,72,0.18),transparent_42%),linear-gradient(180deg,#101015_0%,#07070a_58%)] px-4 pb-10 pt-5 sm:justify-center sm:px-6 sm:py-10 ${adLoading || adStarted ? "overflow-hidden" : ""}`}>
+          <div className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-rose-500/70 to-transparent ${adLoading || adStarted ? "hidden" : ""}`} />
+          <header className={adLoading || adStarted ? "hidden" : "relative z-10 flex w-full max-w-5xl items-center justify-between" } className="relative z-10 flex w-full max-w-5xl items-center justify-between">
             <button onClick={() => setLocation(`/${mediaType}/${id}`)} aria-label="Back to movie details" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/85 transition hover:border-white/25 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
@@ -287,7 +295,7 @@ export default function Watch() {
             </div>
           </header>
 
-          <main className="relative z-10 mt-12 w-full max-w-4xl sm:mt-14">
+          <main className={`relative z-10 mt-12 w-full max-w-4xl sm:mt-14 ${adLoading || adStarted ? "hidden" : ""}`}>
             <div className="mb-6 text-center">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.9)]" />
@@ -306,7 +314,7 @@ export default function Watch() {
                 <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-white/50">REWARDED AD</span>
               </div>
 
-              <div className="relative aspect-video w-full overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,0.12),transparent_58%),#050507]">
+              <div className={`relative aspect-video w-full overflow-hidden bg-black ${adLoading || adStarted ? "fixed inset-0 z-[70] h-[100dvh] w-screen max-w-none aspect-auto rounded-none" : ""}`}>
                 <video ref={adVideoRef} playsInline className="absolute inset-0 h-full w-full object-contain" aria-label="Advertisement video" />
                 <div ref={adContainerRef} className="absolute inset-0 h-full w-full" />
                 {!adLoading && !adStarted && (
@@ -345,7 +353,7 @@ export default function Watch() {
               <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Movie starts after completion</span>
             </div>
           </main>
-          <footer className="relative z-10 mt-auto pt-10 text-center text-[10px] tracking-wide text-white/25">CINEX · ENTERTAINMENT STARTS HERE</footer>
+          <footer className={`relative z-10 mt-auto pt-10 text-center text-[10px] tracking-wide text-white/25 ${adLoading || adStarted ? "hidden" : ""}`}>CINEX · ENTERTAINMENT STARTS HERE</footer>
         </div>
       ) : (
         <>
