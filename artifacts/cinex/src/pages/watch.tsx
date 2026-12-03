@@ -97,12 +97,12 @@ export default function Watch() {
     try { adManagerRef.current?.destroy(); } catch { /* ignore cleanup error */ }
     adManagerRef.current = null;
     adLoaderRef.current = null;
-    if (!isMovie || !id) {
+    if (!id) {
       setPreRollComplete(true);
       return;
     }
 
-    // Require a fresh completed ad whenever a movie watch session starts.
+    // Require a fresh completed ad for every movie and TV watch session.
     setPreRollComplete(false);
   }, [mediaType, id, isMovie]);
 
@@ -262,7 +262,7 @@ export default function Watch() {
               } else {
                 setAdLoading(false);
                 setAdStarted(false);
-                setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. The movie remains locked.");
+                setAdError(errorEvent.getError?.()?.getMessage?.() || "The ad failed. Your content remains locked.");
               }
               logAdEvent("ad-error");
             });
@@ -317,10 +317,10 @@ export default function Watch() {
             <div className="mb-6 text-center">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.9)]" />
-                Two quick ads unlock your movie
+                Two quick ads unlock your show
               </div>
-              <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Your movie is waiting.</h1>
-              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55 sm:text-base">Complete two short advertisements to unlock your movie. Your viewing will then continue without ad interruptions.</p>
+              <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Your {isMovie ? "movie" : "show"} is waiting.</h1>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55 sm:text-base">Complete two short advertisements to unlock your {isMovie ? "movie" : "show"}. Your viewing will then continue without ad interruptions.</p>
             </div>
 
             <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111116] shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
@@ -358,7 +358,7 @@ export default function Watch() {
                   </button>
                   <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-white/45 sm:text-xs">
                     <span className="h-1 w-1 rounded-full bg-emerald-400" />
-                    {completedAds} of 2 ads completed · Movie unlocks after both finish
+                    {completedAds} of 2 ads completed · Unlocks after both ads finish
                   </div>
                   {adError && <p role="alert" className="mt-4 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-left text-xs leading-5 text-rose-200 sm:text-sm">{adError}</p>}
                 </div>
@@ -368,7 +368,7 @@ export default function Watch() {
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] text-white/35 sm:text-xs">
               <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Ad-supported viewing</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />No payment required</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Movie starts after completion</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white/35" />Playback starts after completion</span>
             </div>
           </main>
           <footer className={`relative z-10 mt-auto pt-10 text-center text-[10px] tracking-wide text-white/25 ${adLoading || adStarted ? "hidden" : ""}`}>SCHOLR · ENTERTAINMENT STARTS HERE</footer>
